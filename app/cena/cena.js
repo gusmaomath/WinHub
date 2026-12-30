@@ -12,7 +12,7 @@ const VARIAVEIS = ["Orbitron.ttf", "Quicksand.ttf", "Montserrat.ttf", "Comfortaa
 function no(tag, classe, texto) {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
-  if (texto !== undefined) e.textContent = texto;
+  if (texto !== undefined) e.textContent = tr(texto);
   return e;
 }
 
@@ -102,10 +102,10 @@ function conteudo(e, caixa) {
   else if (e.tipo === "clima") {
     const c = vivos.clima;
     caixa.append(no("div", "hora", c ? c.temperatura + "°" : "--°"),
-                 no("div", "menor", c ? `${c.texto} em ${c.cidade}` : !chegaram || "clima" in vivos ? "Carregando…" : "Escolha a cidade nos ajustes do widget"));
+                 no("div", "menor", c ? `${tr(c.texto)} ${tr("em")} ${c.cidade}` : !chegaram || "clima" in vivos ? "Carregando…" : "Escolha a cidade nos ajustes do widget"));
     if (c) caixa.append(no("div", "menor", "dados: Open-Meteo"));
   } else if (e.tipo === "texto") {
-    caixa.textContent = e.texto || "Seu texto";
+    caixa.textContent = e.texto || tr("Seu texto");
     caixa.style.whiteSpace = "pre";
   } else if (e.tipo === "imagem") {
     const i = no("img");
@@ -245,7 +245,8 @@ function iniciarEdicao() {
       if (marcado !== e.id) { marcado = e.id; avisar({tipo: "selecionar", id: e.id}); desenharElementos(); }
       arrastando = {e, redimensionar, x0: ev.clientX, y0: ev.clientY, ex: e.x, ey: e.y, t: e.tamanho};
     } else {
-      if (marcado) { marcado = null; avisar({tipo: "selecionar", id: null}); desenharElementos(); }
+      avisar({tipo: "selecionar", id: null});  // mesmo sem nada marcado: é este clique que escolhe o monitor
+      if (marcado) { marcado = null; desenharElementos(); }
       if (cena.fundo && !cena.editarCamadas) arrastando = {fundo: true, x0: ev.clientX, y0: ev.clientY, ex: cena.px, ey: cena.py};
     }
   });

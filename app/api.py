@@ -11,6 +11,7 @@ from nucleo import atualizacao
 from area import barra
 from area import biblioteca
 from nucleo import config
+from nucleo import idioma
 from informacoes import dados_vivos
 from area import desktop
 from informacoes import mercado
@@ -54,7 +55,8 @@ def limpar_parte(p):
             "acentos": bool(p.get("acentos", True))}
 
 
-EFEITOS = ("chuva", "neve", "poeira", "vagalumes", "neblina", "luz", "vinheta")
+EFEITOS = ("chuva", "neve", "poeira", "vagalumes", "neblina", "luz", "vinheta",
+           "brasas", "folhas", "fumaca", "relampago", "raios", "granulado")
 
 
 def limpar_efeito(e):
@@ -175,6 +177,7 @@ def limpar_busca(b):
 class Api:
     def __init__(self, cfg, modulo_papel, cartao, lancador=None, modulo_barra=None):
         self._cfg, self._papel, self._cartao, self._lancador = cfg, modulo_papel, cartao, lancador
+        self._trocar_idioma = None
         self._barra = modulo_barra
         self._janela = None
         self._atualizar = None
@@ -212,6 +215,7 @@ class Api:
                 "biblioteca": [self._item(i) for i in cfg["biblioteca"] + [self._cfg.item(x["id"]) for x in config.INCLUIDOS]],
                 "busca": {**config.BUSCA, **cfg["busca"]}, "busca_estilos": config.ESTILOS_BUSCA, "mercado_opcoes": mercado.opcoes(),
                 "busca_url": f"{midia.BASE}/busca/lancador.html?previa=1",
+                "idioma": self._cfg.dados.get("idioma", "auto"),
                 "fontes_incluidas": biblioteca.fontes_incluidas(),
                 "fundo_windows": {m["id"]: papel.fundo_windows(m["id"]) for m in telas_windows},
                 "cena_url": f"{midia.BASE}/cena/cena.html?editar=1", "fontes_url": f"{midia.BASE}/fontes/",
@@ -269,7 +273,7 @@ class Api:
         return {"estado": self.estado(), "novos": [i["id"] for i in novos], "recusados": recusados}
 
     def _escolher_arquivos(self, rotulo, extensoes, varios=True):
-        filtro = f"{rotulo} ({';'.join('*' + e for e in sorted(extensoes))})"
+        filtro = f"{idioma.tr(rotulo)} ({';'.join('*' + e for e in sorted(extensoes))})"
         return self._janela.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=varios,
                                                file_types=(filtro,)) or []
 
@@ -380,7 +384,13 @@ class Api:
         return self.estado()
 
     def opcao(self, nome, valor):
-        if nome == "tema" and valor in ("sistema", "claro", "escuro"):
+        if nome == "idioma" and valor in ("auto", *idioma.IDIOMAS):
+            self._cfg.dados["idioma"] = valor
+            self._cfg.salvar()
+            idioma.definir(valor)
+            if self._trocar_idioma:
+                self._trocar_idioma()
+        elif nome == "tema" and valor in ("sistema", "claro", "escuro"):
             self._cfg.dados["tema"] = valor
             self._cfg.salvar()
             tema.barra_de_titulo(self._janela, valor)

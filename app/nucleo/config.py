@@ -44,7 +44,7 @@ INCLUIDOS.insert(0, {"id": "inc_transparente", "nome": "Só os widgets", "tipo":
 
 
 def padrao():
-    return {"esquema": ESQUEMA, "biblioteca": [], "telas": {}, "pausar": True, "atalho": "ctrl+shift+space",
+    return {"esquema": ESQUEMA, "idioma": "auto", "biblioteca": [], "telas": {}, "pausar": True, "atalho": "ctrl+shift+space",
             "autoatualizar": True, "travar_widgets": False, "cidade": None, "tema": "sistema",
             "ignorar_tela_cheia": False,
             "midia": {"ligado": False, "monitor": "", "x": None, "y": None},

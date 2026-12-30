@@ -26,7 +26,9 @@ Aplicativos. As atualizações chegam sozinhas (dá para desligar em Ajustes).
 | **Editor** | Filtros, velocidade do vídeo, textos e imagens sobre o fundo |
 | **Barra de tarefas** | Opacidade, cor, cantos, barra flutuante e opções do Windows |
 | **Lançador** | `Ctrl + Shift + Espaço`: programas, arquivos, contas, web e comandos do Windows |
-| **Ajustes** | Claro ou escuro, início com o Windows e atualização |
+| **⚙ Ajustes** (no cabeçalho) | Idioma (português, inglês ou espanhol), claro ou escuro, início com o Windows e atualização |
+
+Em **Telas** há também camadas de efeito: chuva, neve, poeira, vaga-lumes, neblina, luz colorida, vinheta, brasas, folhas, fumaça, relâmpago, raios de luz e granulado.
 
 **Widgets:** relógio, temperatura, computador (CPU, memória, NVIDIA, disco, rede, lixeira), mercado, texto, imagem
 e controle de mídia. Cada um tem várias aparências, incluindo vidro líquido e sem fundo; a busca também tem

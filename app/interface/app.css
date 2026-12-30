@@ -110,6 +110,15 @@ dialog{margin:auto;background:var(--cartao);color:var(--tinta);border:1px solid 
 dialog::backdrop{background:rgb(5 6 10/.62);backdrop-filter:blur(3px)}
 dialog h2{margin:0 0 8px;font:700 18px var(--fonte-titulo);letter-spacing:-.02em}
 .dialogo-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+dialog.ajustes{width:min(460px,92vw);max-height:90vh;overflow:auto}
+.guias{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--borda);margin:4px 0 6px}
+.guias button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--tinta-fraca);padding:6px 7px;font-size:12.5px}
+.guias button:hover:not(:disabled){background:none;color:var(--tinta)}
+.guias button.ativa{color:var(--tinta);border-bottom-color:var(--destaque);font-weight:600}
+.painel-aba{min-height:300px}
+.painel-aba .rotulo{display:block;margin:12px 0 6px;font-size:12.5px;color:var(--tinta-fraca)}
+.painel-aba .segmentos.cheio{margin-top:0}
+.chave{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12.5px;color:var(--tinta-fraca);cursor:pointer}
 .cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-cartao);padding:16px 18px}
 .cartao h3{margin-top:0}
 kbd{font-family:var(--fonte-mono);background:var(--encaixe);border:1px solid var(--borda);border-bottom-width:2px;border-radius:6px;padding:2px 8px;font-size:11.5px}
@@ -197,6 +206,7 @@ aside>.miniatura{border-radius:var(--raio-cartao);margin-top:14px}
 aside>h3:first-child,aside>p:first-child{margin-top:14px}
 aside>.alerta{margin-top:12px}
 aside .segmentos button{padding:0 8px}
+aside .campo>.segmentos{flex-wrap:wrap;justify-content:flex-end;min-width:0}
 .previas{justify-content:center;gap:22px;padding:24px;overflow:auto}
 .previas figure{width:min(100%,780px);flex:none}
 .previas figcaption{margin-bottom:8px}

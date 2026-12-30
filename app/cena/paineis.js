@@ -11,7 +11,7 @@ const Paineis = (() => {
   const no = (tag, classe, texto) => {
     const e = document.createElement(tag);
     if (classe) e.className = classe;
-    if (texto !== undefined) e.textContent = texto;
+    if (texto !== undefined) e.textContent = window.tr ? tr(texto) : texto;
     return e;
   };
   const br = (n, casas = 0) => n.toLocaleString("pt-BR", {maximumFractionDigits: casas});
@@ -24,10 +24,10 @@ const Paineis = (() => {
     const g = s.gpu || null, semPlaca = s.gpu === false, gb = v => br(v, 1) + " GB";
     switch (nome) {
       case "cpu": return ["CPU", "", s.cpu, s.cpu + "%"];
-      case "memoria": return ["Memória", `${br(s.usada, 1)} de ${gb(s.total)}`, s.memoria, s.memoria + "%"];
+      case "memoria": return ["Memória", `${br(s.usada, 1)} ${window.tr ? tr("de") : "de"} ${gb(s.total)}`, s.memoria, s.memoria + "%"];
       case "gpu": return semPlaca ? null : ["GPU", "", g ? g.uso : 0, g ? g.uso + "%" : "…"];
       case "gpu_temp": return semPlaca ? null : ["Temp.", "", g ? Math.min(g.temperatura, 100) : 0, g ? g.temperatura + "°" : "…"];
-      case "vram": return semPlaca ? null : ["VRAM", g ? `${br(g.usada, 1)} de ${gb(g.total)}` : "",
+      case "vram": return semPlaca ? null : ["VRAM", g ? `${br(g.usada, 1)} ${window.tr ? tr("de") : "de"} ${gb(g.total)}` : "",
                                              g ? Math.round(100 * g.usada / g.total) : 0, g ? gb(g.usada) : "…"];
       case "disco": return ["Disco C:", `${br(s.disco_livre)} GB livres`, s.disco, s.disco + "%"];
       case "rede": return ["Rede", "", null, `↓ ${taxa(s.desce)}  ↑ ${taxa(s.sobe)}`];

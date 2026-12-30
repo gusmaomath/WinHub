@@ -1,0 +1,493 @@
+# português ¦ inglês ¦ espanhol. {a}, {b} são trechos que passam como estão; {t} também é traduzido.
+Buscar¦Search¦Buscar
+Salvar como cópia¦Save as copy¦Guardar como copia
+Mostrar ou esconder a lateral¦Show or hide the sidebar¦Mostrar u ocultar la barra lateral
+Mostrar ou esconder o painel¦Show or hide the panel¦Mostrar u ocultar el panel
+Desfazer¦Undo¦Deshacer
+↶ Desfazer¦↶ Undo¦↶ Deshacer
+＋ Importar¦＋ Import¦＋ Importar
+Importar¦Import¦Importar
+Telas¦Screens¦Pantallas
+Biblioteca¦Library¦Biblioteca
+Editor¦Editor¦Editor
+Barra de tarefas¦Taskbar¦Barra de tareas
+Lançador¦Launcher¦Lanzador
+Ajustes¦Settings¦Ajustes
+Arraste os widgets e o fundo direto na prévia. A roda do mouse dá zoom no fundo.¦Drag widgets and the background right on the preview. The mouse wheel zooms the background.¦Arrastra los widgets y el fondo en la vista previa. La rueda del ratón acerca el fondo.
+Vídeos, GIFs e imagens. Solte arquivos aqui ou use Importar.¦Videos, GIFs and images. Drop files here or use Import.¦Videos, GIF e imágenes. Suelta archivos aquí o usa Importar.
+Filtros, textos e imagens sobre o papel de parede.¦Filters, text and images over the wallpaper.¦Filtros, textos e imágenes sobre el fondo de pantalla.
+Importe um item na Biblioteca para editar.¦Import an item in the Library to edit it.¦Importa un elemento en la Biblioteca para editarlo.
+Transparência, cor e o comportamento da barra do Windows.¦Transparency, color and behavior of the Windows taskbar.¦Transparencia, color y comportamiento de la barra de Windows.
+Na área de trabalho¦On the desktop¦En el escritorio
+Com janela maximizada¦With a maximized window¦Con una ventana maximizada
+Uma busca que abre de qualquer lugar: programas, arquivos, contas e web.¦A search that opens from anywhere: apps, files, math and web.¦Una búsqueda que se abre desde cualquier lugar: programas, archivos, cuentas y web.
+Como o WinHub se comporta no seu computador.¦How WinHub behaves on your computer.¦Cómo se comporta WinHub en tu equipo.
+Solte para importar¦Drop to import¦Suelta para importar
+Relógio¦Clock¦Reloj
+Computador¦Computer¦Equipo
+Temperatura¦Weather¦Temperatura
+Mercado¦Markets¦Mercado
+Texto¦Text¦Texto
+Imagem¦Image¦Imagen
+Mídia¦Media¦Multimedia
+Confirmar¦Confirm¦Confirmar
+Cancelar¦Cancel¦Cancelar
+Monitor {a} · principal · {b}¦Monitor {a} · main · {b}¦Monitor {a} · principal · {b}
+Amplo¦Wide¦Amplio
+Clássico¦Classic¦Clásico
+Grande¦Big¦Grande
+Elegante¦Elegant¦Elegante
+Futurista¦Futuristic¦Futurista
+Fonte¦Font¦Fuente
+A mesma do widget¦Same as the widget¦La misma del widget
+Importadas¦Imported¦Importadas
+Vêm com o WinHub¦Included with WinHub¦Incluidas en WinHub
+Do Windows¦From Windows¦De Windows
+Widgets¦Widgets¦Widgets
+Tipo¦Type¦Tipo
+Fundo transparente¦Transparent background¦Fondo transparente
+Efeito¦Effect¦Efecto
+Proximidade das letras¦Letter spacing¦Espaciado de letras
+Modelos¦Templates¦Modelos
+Desenho¦Design¦Diseño
+Aparência¦Appearance¦Apariencia
+Fonte e cor¦Font and color¦Fuente y color
+Dia da semana¦Weekday¦Día de la semana
+Data¦Date¦Fecha
+Hora¦Time¦Hora
+Subir¦Move up¦Subir
+Descer¦Move down¦Bajar
+Formato¦Format¦Formato
+Estilo: {t}¦Style: {t}¦Estilo: {t}
+Cor¦Color¦Color
+Tamanho¦Size¦Tamaño
+Peso¦Weight¦Peso
+Letras¦Letters¦Letras
+Normal¦Normal¦Normal
+MAIÚSCULAS¦UPPERCASE¦MAYÚSCULAS
+minúsculas¦lowercase¦minúsculas
+Com acentos¦Keep accents¦Con acentos
+Antes¦Before¦Antes
+Depois¦After¦Después
+Dia, data e hora¦Day, date and time¦Día, fecha y hora
+Idioma¦Language¦Idioma
+Português¦Portuguese¦Portugués
+Inglês¦English¦Inglés
+Espanhol¦Spanish¦Español
+Francês¦French¦Francés
+Alinhar¦Align¦Alinear
+Centro¦Center¦Centro
+Esquerda¦Left¦Izquierda
+Direita¦Right¦Derecha
+Espaço entre linhas¦Line spacing¦Espacio entre líneas
+Processador¦Processor¦Procesador
+Memória¦Memory¦Memoria
+Placa de vídeo¦Graphics card¦Tarjeta gráfica
+Temp. da placa¦GPU temp.¦Temp. de la tarjeta
+Memória da placa¦GPU memory¦Memoria de la tarjeta
+Disco C:¦Drive C:¦Disco C:
+Rede¦Network¦Red
+Tempo ligado¦Uptime¦Tiempo encendido
+Bateria¦Battery¦Batería
+Lixeira¦Recycle bin¦Papelera
+ladrilhos largos¦wide tiles¦mosaicos anchos
+Itens¦Items¦Elementos
+Cabem até 12 ativos.¦Up to 12 assets.¦Caben hasta 12 activos.
+Código inválido.¦Invalid code.¦Código no válido.
+Ativos¦Assets¦Activos
+Adicionar¦Add¦Añadir
+Escolha…¦Choose…¦Elige…
+＋ Ação¦＋ Stock¦＋ Acción
+Verde e vermelho na variação¦Green and red for changes¦Verde y rojo en la variación
+Banco Central, AwesomeAPI e Yahoo Finance. Pode haver atraso; não é recomendação de investimento.¦Banco Central, AwesomeAPI and Yahoo Finance. Data may be delayed; this is not investment advice.¦Banco Central, AwesomeAPI y Yahoo Finance. Puede haber retraso; no es una recomendación de inversión.
+Dólar¦Dollar¦Dólar
+Voltar à cor do texto¦Back to the text color¦Volver al color del texto
+Cor do fundo¦Background color¦Color del fondo
+Segunda cor¦Second color¦Segundo color
+Força do fundo¦Background strength¦Fuerza del fondo
+Força da régua¦Bar strength¦Fuerza de la regla
+Borda¦Border¦Borde
+Sombra¦Shadow¦Sombra
+Desfoque atrás¦Blur behind¦Desenfoque detrás
+Efeito de lente¦Lens effect¦Efecto lente
+Cantos¦Corners¦Esquinas
+Espaço interno¦Padding¦Espacio interior
+Cor de destaque¦Accent color¦Color de realce
+Cor dos rótulos¦Label color¦Color de las etiquetas
+Opacidade de tudo¦Overall opacity¦Opacidad general
+Sombra no texto¦Text shadow¦Sombra en el texto
+Espaço entre palavras¦Word spacing¦Espacio entre palabras
+Altura da linha¦Line height¦Altura de línea
+Grossura¦Thickness¦Grosor
+Itálico¦Italic¦Cursiva
+Tudo maiúsculo¦All caps¦Todo en mayúsculas
+Contorno¦Outline¦Contorno
+Cor do contorno¦Outline color¦Color del contorno
+Brilho neon¦Neon glow¦Brillo neón
+Cor do brilho¦Glow color¦Color del brillo
+Inclinar o widget¦Rotate the widget¦Inclinar el widget
+Chuva¦Rain¦Lluvia
+Neve¦Snow¦Nieve
+Poeira¦Dust¦Polvo
+Vaga-lumes¦Fireflies¦Luciérnagas
+Neblina¦Fog¦Niebla
+Luz colorida¦Color light¦Luz de color
+Vinheta¦Vignette¦Viñeta
+Brasas¦Embers¦Brasas
+Folhas¦Leaves¦Hojas
+Fumaça¦Smoke¦Humo
+Relâmpago¦Lightning¦Relámpago
+Raios de luz¦Light rays¦Rayos de luz
+Granulado¦Film grain¦Grano
+Ajustar: {t}¦Adjust: {t}¦Ajustar: {t}
+Na frente dos widgets¦In front of widgets¦Delante de los widgets
+Opacidade¦Opacity¦Opacidad
+Quantidade¦Amount¦Cantidad
+Velocidade¦Speed¦Velocidad
+Inclinação¦Angle¦Inclinación
+Camadas de efeito¦Effect layers¦Capas de efecto
+Cabem até 8 camadas.¦Up to 8 layers.¦Caben hasta 8 capas.
+Seu texto¦Your text¦Tu texto
+Importar fonte¦Import font¦Importar fuente
+Centralizar¦Center¦Centrar
+Remover¦Remove¦Quitar
+Nome da cidade¦City name¦Nombre de la ciudad
+Nenhuma cidade encontrada.¦No city found.¦No se encontró ninguna ciudad.
+Cidade¦City¦Ciudad
+Nenhuma escolhida¦None chosen¦Ninguna elegida
+Controle de mídia¦Media control¦Control multimedia
+Um cartão com capa e botões de anterior, tocar e próxima. Arraste na prévia ou no próprio desktop.¦A card with cover art and previous, play and next buttons. Drag it on the preview or on the desktop.¦Una tarjeta con carátula y botones de anterior, reproducir y siguiente. Arrástrala en la vista previa o en el escritorio.
+Travar no desktop¦Lock on desktop¦Fijar en el escritorio
+Monitor {a}¦Monitor {a}¦Monitor {a}
+Monitor¦Monitor¦Monitor
+Adicione widgets pela lateral esquerda. O fundo e os widgets deste monitor são desenhados pelo WinHub.¦Add widgets from the left sidebar. WinHub draws the background and widgets of this monitor.¦Añade widgets desde la barra izquierda. WinHub dibuja el fondo y los widgets de este monitor.
+Fundo¦Background¦Fondo
+Arquivo¦File¦Archivo
+Papel de parede do Windows¦Windows wallpaper¦Fondo de pantalla de Windows
+Encaixe¦Fit¦Ajuste
+Preencher¦Fill¦Rellenar
+Ajustar (inteiro)¦Fit whole¦Ajustar entero
+Esticar¦Stretch¦Estirar
+Zoom¦Zoom¦Zoom
+Recentralizar¦Recenter¦Recentrar
+Editar¦Edit¦Editar
+Escolha um arquivo primeiro.¦Choose a file first.¦Elige un archivo primero.
+Na Biblioteca, use “Copiar para editar”.¦In the Library, use “Copy to edit”.¦En la Biblioteca, usa “Copiar para editar”.
+Copiar fundo p/ todos¦Copy background to all¦Copiar fondo a todos
+Sem fundo próprio, o vidro dos widgets não enxerga o que está por baixo: use cor e brilho.¦Without its own background, widget glass cannot see what is behind: use color and glow.¦Sin fondo propio, el vidrio de los widgets no ve lo que hay debajo: usa color y brillo.
+Neste monitor¦On this monitor¦En este monitor
+{t}: {b}¦{t}: {b}¦{t}: {b}
+formato não suportado¦unsupported format¦formato no compatible
+Aplicado.¦Applied.¦Aplicado.
+Todos¦All¦Todos
+Vídeos¦Videos¦Videos
+Imagens e GIFs¦Images and GIFs¦Imágenes y GIF
+Páginas web¦Web pages¦Páginas web
+Animados¦Animated¦Animados
+vídeo¦video¦video
+imagem¦image¦imagen
+página web¦web page¦página web
+animado · vem com o WinHub¦animated · comes with WinHub¦animado · incluido en WinHub
+o que já está na área de trabalho continua aparecendo¦whatever is already on the desktop stays visible¦lo que ya está en el escritorio sigue visible
+arquivo não encontrado¦file not found¦archivo no encontrado
+Nada encontrado.¦Nothing found.¦No se encontró nada.
+Nenhum item¦No item¦Ningún elemento
+Clique num item para usar, editar ou excluir.¦Click an item to use, edit or delete it.¦Haz clic en un elemento para usarlo, editarlo o eliminarlo.
+Usar em¦Use on¦Usar en
+Tela {a}¦Screen {a}¦Pantalla {a}
+Todas¦All¦Todas
+Copiar para editar¦Copy to edit¦Copiar para editar
+Excluir¦Delete¦Eliminar
+Excluir da biblioteca?¦Delete from the library?¦¿Eliminar de la biblioteca?
+"{a}" será apagado.¦"{a}" will be deleted.¦"{a}" se eliminará.
+Opções do papel¦Wallpaper options¦Opciones del fondo
+Voltar ao original¦Reset to original¦Volver al original
+{a} importado(s)¦{a} imported¦{a} importado(s)
+{a} importado(s), {b} em formato não aceito¦{a} imported, {b} in an unsupported format¦{a} importado(s), {b} en formato no admitido
+{a} importado(s), {b} recusado(s)¦{a} imported, {b} rejected¦{a} importado(s), {b} rechazado(s)
+← Voltar aos filtros¦← Back to filters¦← Volver a los filtros
+Item¦Item¦Elemento
+Nome¦Name¦Nombre
+Filtros¦Filters¦Filtros
+Brilho¦Brightness¦Brillo
+Contraste¦Contrast¦Contraste
+Saturação¦Saturation¦Saturación
+Desfoque¦Blur¦Desenfoque
+Cor por cima¦Color overlay¦Color encima
+Força da cor¦Color strength¦Fuerza del color
+Zerar filtros¦Reset filters¦Restablecer filtros
+Camadas¦Layers¦Capas
++ Texto¦+ Text¦+ Texto
++ Imagem¦+ Image¦+ Imagen
+Vidro líquido¦Liquid glass¦Vidrio líquido
+Cristal¦Crystal¦Cristal
+Fosco¦Frosted¦Esmerilado
+Escuro¦Dark¦Oscuro
+Claro¦Light¦Claro
+Sólido¦Solid¦Sólido
+Gradiente¦Gradient¦Degradado
+Neon¦Neon¦Neón
+Régua¦Rule¦Regla
+Sem fundo¦No background¦Sin fondo
+Programa¦App¦Programa
+programa¦app¦programa
+Documentos¦Documents¦Documentos
+Pasta¦Folder¦Carpeta
+Enter copia¦Enter copies¦Enter copia
+Abrir no navegador¦Open in browser¦Abrir en el navegador
+abrir no navegador¦open in browser¦abrir en el navegador
+Pesquisar na web¦Search the web¦Buscar en la web
+Pesquisar “{a}” na web¦Search the web for “{a}”¦Buscar “{a}” en la web
+clima amanhã¦weather tomorrow¦clima mañana
+Bloco de Notas¦Notepad¦Bloc de notas
+Calculadora¦Calculator¦Calculadora
+Explorador de Arquivos¦File Explorer¦Explorador de archivos
+Configurações¦Settings¦Configuración
+Opacidade do fundo¦Background opacity¦Opacidad del fondo
+Refração¦Refraction¦Refracción
+Cor do texto¦Text color¦Color del texto
+Destaque¦Accent¦Realce
+Letra da busca¦Search text size¦Letra de la búsqueda
+Largura¦Width¦Ancho
+Resultados¦Results¦Resultados
+Posição¦Position¦Posición
+Mais para cima¦Higher¦Más arriba
+No meio¦Middle¦En el centro
+Mais para baixo¦Lower¦Más abajo
+Mostrar ícones¦Show icons¦Mostrar iconos
+Texto de ajuda¦Hint text¦Texto de ayuda
+Atalho¦Shortcut¦Atajo
+Abrir com¦Open with¦Abrir con
+Ignorar em jogo ou vídeo em tela cheia¦Ignore in full-screen games or videos¦Ignorar en juegos o videos a pantalla completa
+Contas: 200+10%, raiz(81). Endereços abrem no navegador. ↑ ↓ escolhem, Enter abre, Esc fecha.¦Math: 200+10%, raiz(81). Addresses open in the browser. ↑ ↓ select, Enter opens, Esc closes.¦Cuentas: 200+10%, raiz(81). Las direcciones se abren en el navegador. ↑ ↓ eligen, Enter abre, Esc cierra.
+Abrir a busca de verdade¦Open the real search¦Abrir la búsqueda real
+Janela maximizada¦Maximized window¦Ventana maximizada
+Opacidade da barra¦Taskbar opacity¦Opacidad de la barra
+Cantos arredondados¦Rounded corners¦Esquinas redondeadas
+Folga em cima e embaixo¦Top and bottom gap¦Margen arriba y abajo
+Encurtar os lados¦Shorten the sides¦Acortar los lados
+Não¦No¦No
+Sim¦Yes¦Sí
+Ilha flutuante¦Floating island¦Isla flotante
+Discreta¦Subtle¦Discreta
+Só os ícones, sem o fundo¦Icons only, no background¦Solo los iconos, sin fondo
+O WinHub carrega um componente próprio dentro do Explorer. Ao fechar o programa, o fundo volta.¦WinHub loads its own component inside Explorer. When you close the app, the background comes back.¦WinHub carga un componente propio dentro del Explorador. Al cerrar el programa, el fondo vuelve.
+Controlar a barra¦Control the taskbar¦Controlar la barra
+Opacidade com o mouse em cima¦Opacity on mouse over¦Opacidad con el ratón encima
+Estilo pronto¦Preset¦Estilo listo
+Área de trabalho e janela iguais¦Same for desktop and windows¦Igual en escritorio y ventana
+Copiar para a janela¦Copy to window¦Copiar a la ventana
+Comportamento do Windows¦Windows behavior¦Comportamiento de Windows
+Ícones¦Icons¦Iconos
+À esquerda¦Left¦A la izquierda
+No centro¦Centered¦En el centro
+Pesquisa¦Search¦Búsqueda
+Escondida¦Hidden¦Oculta
+Só ícone¦Icon only¦Solo icono
+Caixa¦Box¦Cuadro
+Ícone e texto¦Icon and text¦Icono y texto
+Visão de tarefas¦Task view¦Vista de tareas
+Segundos no relógio¦Seconds on the clock¦Segundos en el reloj
+Agrupar janelas¦Group windows¦Agrupar ventanas
+Sempre¦Always¦Siempre
+Quando lotar¦When full¦Cuando esté llena
+Nunca¦Never¦Nunca
+Em todos os monitores¦On all monitors¦En todos los monitores
+Esconder sozinha¦Auto-hide¦Ocultar automáticamente
+Botões nos monitores¦Buttons on monitors¦Botones en los monitores
+Em todas as barras¦On all taskbars¦En todas las barras
+Principal e onde está aberto¦Main and where it is open¦Principal y donde está abierta
+Só onde está aberto¦Only where it is open¦Solo donde está abierta
+Números de avisos¦Notification badges¦Números de avisos
+Piscar quando chamar¦Flash for attention¦Parpadear al avisar
+Canto “mostrar área de trabalho”¦“Show desktop” corner¦Esquina “mostrar escritorio”
+“Finalizar tarefa” no botão direito¦“End task” on right-click¦“Finalizar tarea” con clic derecho
+Cor de destaque na barra¦Accent color on taskbar¦Color de énfasis en la barra
+Tema do Windows¦Windows theme¦Tema de Windows
+Efeitos de transparência¦Transparency effects¦Efectos de transparencia
+A opacidade vale para a barra inteira, ícones juntos. Encurtar os lados corta o que estiver nas pontas. As opções do Windows continuam valendo com o WinHub fechado.¦Opacity applies to the whole taskbar, icons included. Shortening the sides cuts whatever is at the ends. Windows options keep working with WinHub closed.¦La opacidad se aplica a toda la barra, iconos incluidos. Acortar los lados recorta lo que esté en los extremos. Las opciones de Windows siguen valiendo con WinHub cerrado.
+Modo¦Mode¦Modo
+Windows¦Windows¦Windows
+Sistema¦System¦Sistema
+Iniciar com o Windows¦Start with Windows¦Iniciar con Windows
+Pausar o fundo quando uma janela cobrir o monitor¦Pause the background when a window covers the monitor¦Pausar el fondo cuando una ventana cubra el monitor
+Travar o cartão de mídia¦Lock the media card¦Fijar la tarjeta multimedia
+Atualização¦Updates¦Actualización
+Versão {a}¦Version {a}¦Versión {a}
+Atualizar sozinho¦Update automatically¦Actualizar automáticamente
+Procurar atualizações¦Check for updates¦Buscar actualizaciones
+Versão {a} disponível¦Version {a} available¦Versión {a} disponible
+Versão {a} disponível.¦Version {a} available.¦Versión {a} disponible.
+Você está na {a}. Atualizar agora? O WinHub fecha e abre de novo sozinho.¦You are on {a}. Update now? WinHub will close and reopen on its own.¦Tienes la {a}. ¿Actualizar ahora? WinHub se cierra y se vuelve a abrir solo.
+Atualizar¦Update¦Actualizar
+procurando…¦checking…¦buscando…
+baixando a atualização…¦downloading the update…¦descargando la actualización…
+Privacidade¦Privacy¦Privacidad
+Seus arquivos e ajustes ficam na pasta dados, neste computador.¦Your files and settings stay in the dados folder, on this computer.¦Tus archivos y ajustes se quedan en la carpeta dados, en este equipo.
+A internet é usada para atualizações, para o clima da cidade escolhida (Open-Meteo, CC BY 4.0), para as cotações dos widgets de mercado e nas buscas que você pedir.¦The internet is used for updates, for the weather of the chosen city (Open-Meteo, CC BY 4.0), for market widget quotes and for searches you ask for.¦Internet se usa para actualizaciones, para el clima de la ciudad elegida (Open-Meteo, CC BY 4.0), para las cotizaciones de los widgets de mercado y en las búsquedas que pidas.
+Com a busca em liquid glass, a parte da tela atrás dela é fotografada só na memória para fazer o efeito.¦With the liquid glass search, the part of the screen behind it is captured in memory only, for the effect.¦Con la búsqueda en liquid glass, la parte de la pantalla que queda detrás se captura solo en memoria para el efecto.
+Cópia criada.¦Copy created.¦Copia creada.
+(cópia)¦(copy)¦(copia)
+{t} (cópia)¦{t} (copy)¦{t} (copia)
+Programa, arquivo, conta ou busca¦App, file, math or search¦Programa, archivo, cuenta o búsqueda
+Aperte Enter de novo para confirmar¦Press Enter again to confirm¦Pulsa Enter otra vez para confirmar
+Nada tocando¦Nothing playing¦Nada en reproducción
+Anterior¦Previous¦Anterior
+Tocar ou pausar¦Play or pause¦Reproducir o pausar
+Próxima¦Next¦Siguiente
+Sem título¦Untitled¦Sin título
+Carregando…¦Loading…¦Cargando…
+Escolha a cidade nos ajustes do widget¦Choose the city in the widget settings¦Elige la ciudad en los ajustes del widget
+em¦in¦en
+Linhas¦Lines¦Líneas
+Números¦Numbers¦Números
+Anéis¦Rings¦Anillos
+Arcos¦Arcs¦Arcos
+Blocos¦Blocks¦Bloques
+Gráfico¦Chart¦Gráfico
+Colunas¦Columns¦Columnas
+Só texto¦Text only¦Solo texto
+Lista¦List¦Lista
+Cartões¦Cards¦Tarjetas
+Pílulas¦Pills¦Píldoras
+Letreiro¦Ticker¦Letrero
+Uma linha¦Single line¦Una línea
+Temp.¦Temp.¦Temp.
+Ligado há¦Uptime¦Encendido hace
+Escolha os ativos nas propriedades¦Choose the assets in the properties¦Elige los activos en las propiedades
+Céu¦Sky¦Cielo
+Dunas¦Dunes¦Dunas
+Luz¦Light¦Luz
+Grãos no ar¦Grains in the air¦Granos en el aire
+Horizonte¦Horizon¦Horizonte
+Luz 1¦Light 1¦Luz 1
+Luz 2¦Light 2¦Luz 2
+Luz 3¦Light 3¦Luz 3
+Intensidade¦Intensity¦Intensidad
+Cor do alto¦Top color¦Color de arriba
+Cor do meio¦Middle color¦Color del medio
+Cor de baixo¦Bottom color¦Color de abajo
+Cor das ondas¦Wave color¦Color de las olas
+Altura das ondas¦Wave height¦Altura de las olas
+Meio¦Middle¦Medio
+Estrelas¦Stars¦Estrellas
+Estrela cadente¦Shooting star¦Estrella fugaz
+Tom das luzes¦Light hue¦Tono de las luces
+Céu baixo¦Lower sky¦Cielo bajo
+Sol no alto¦Sun top¦Sol arriba
+Sol embaixo¦Sun bottom¦Sol abajo
+Grade¦Grid¦Cuadrícula
+Chão¦Ground¦Suelo
+Movimento¦Motion¦Movimiento
+Orbitar¦Orbit¦Orbitar
+Cair¦Fall¦Caer
+Cor 1¦Color 1¦Color 1
+Cor 2¦Color 2¦Color 2
+Faixas¦Stripes¦Franjas
+Fita 1¦Strand 1¦Hebra 1
+Fita 2¦Strand 2¦Hebra 2
+Forma¦Shape¦Forma
+Quadrados¦Squares¦Cuadrados
+Círculos¦Circles¦Círculos
+Comprimento¦Length¦Longitud
+Torção¦Twist¦Torsión
+Areia negra¦Black sand¦Arena negra
+Aurora¦Aurora¦Aurora
+Ondas¦Waves¦Olas
+Céu estrelado¦Starry sky¦Cielo estrellado
+Luzes suaves¦Soft lights¦Luces suaves
+Horizonte neon¦Neon horizon¦Horizonte neón
+Partículas¦Particles¦Partículas
+Bandeira¦Flag¦Bandera
+Hélice¦Helix¦Hélice
+Túnel¦Tunnel¦Túnel
+Só os widgets¦Widgets only¦Solo los widgets
+parte de relógio desconhecida¦unknown clock part¦parte de reloj desconocida
+efeito desconhecido¦unknown effect¦efecto desconocido
+elemento desconhecido¦unknown element¦elemento desconocido
+imagem fora da biblioteca¦image outside the library¦imagen fuera de la biblioteca
+monitor desconhecido¦unknown monitor¦monitor desconocido
+Vídeos GIFs e imagens¦Videos GIFs and images¦Videos GIF e imagenes
+Fontes¦Fonts¦Fuentes
+escolha uma imagem¦choose an image¦elige una imagen
+os fundos que vêm com o programa não podem ser excluídos¦backgrounds that come with the app cannot be deleted¦los fondos incluidos no se pueden eliminar
+duplique o fundo para editar¦duplicate the background to edit it¦duplica el fondo para editarlo
+este fundo não tem opções¦this background has no options¦este fondo no tiene opciones
+item não encontrado¦item not found¦elemento no encontrado
+não consegui buscar a cidade; confira a internet¦could not search for the city; check your internet¦no pude buscar la ciudad; revisa internet
+opção desconhecida¦unknown option¦opción desconocida
+Você já está na versão mais nova.¦You already have the latest version.¦Ya tienes la última versión.
+Há a versão {a}.¦Version {a} is out.¦Está disponible la versión {a}.
+Não há o que instalar.¦Nothing to install.¦No hay nada que instalar.
+A versão {a} já está sendo baixada.¦Version {a} is already downloading.¦La versión {a} ya se está descargando.
+Instalando a versão {a}…¦Installing version {a}…¦Instalando la versión {a}…
+O WinHub já está aberto (veja o ícone perto do relógio).¦WinHub is already open (see the icon near the clock).¦WinHub ya está abierto (mira el icono junto al reloj).
+Abrir¦Open¦Abrir
+Sair¦Quit¦Salir
+valor inválido¦invalid value¦valor no válido
+o Windows não deixou mudar esta opção; use Configurações > Barra de tarefas¦Windows did not allow changing this option; use Settings > Taskbar¦Windows no permitió cambiar esta opción; usa Configuración > Barra de tareas
+A barra transparente foi desligada porque algo fechou logo depois de ligá-la.¦The transparent taskbar was turned off because something closed right after enabling it.¦La barra transparente se desactivó porque algo se cerró justo al activarla.
+Outro programa que mexe na barra ainda está dentro do Explorer. Feche-o e reinicie o computador.¦Another program that changes the taskbar is still inside Explorer. Close it and restart the computer.¦Otro programa que modifica la barra sigue dentro del Explorador. Ciérralo y reinicia el equipo.
+Não consegui deixar a barra transparente. Reinicie o computador e ligue de novo.¦Could not make the taskbar transparent. Restart the computer and turn it on again.¦No pude dejar la barra transparente. Reinicia el equipo y actívala de nuevo.
+o Windows recusou a barra transparente (0x{a})¦Windows refused the transparent taskbar (0x{a})¦Windows rechazó la barra transparente (0x{a})
+o Explorer reiniciou logo depois de carregar a barra transparente; ela foi desligada¦Explorer restarted right after loading the transparent taskbar; it was turned off¦El Explorador se reinició al cargar la barra transparente; se desactivó
+Ainda não consegui; tentando de novo.¦Not yet; trying again.¦Todavía no; probando de nuevo.
+Tela e monitores¦Display¦Pantalla
+Som¦Sound¦Sonido
+Bluetooth¦Bluetooth¦Bluetooth
+Rede e internet¦Network and internet¦Red e internet
+Personalização¦Personalization¦Personalización
+Aplicativos instalados¦Installed apps¦Aplicaciones instaladas
+Aplicativos de inicialização¦Startup apps¦Aplicaciones de inicio
+Windows Update¦Windows Update¦Windows Update
+Armazenamento¦Storage¦Almacenamiento
+Energia¦Power¦Energía
+Notificações¦Notifications¦Notificaciones
+Mouse¦Mouse¦Ratón
+Data e hora¦Date and time¦Fecha y hora
+Bloquear o computador¦Lock the computer¦Bloquear el equipo
+Suspender¦Sleep¦Suspender
+Sair da conta¦Sign out¦Cerrar sesión
+Reiniciar o computador¦Restart the computer¦Reiniciar el equipo
+Desligar o computador¦Shut down the computer¦Apagar el equipo
+comando do Windows¦Windows command¦comando de Windows
+Configurações do Windows¦Windows Settings¦Configuración de Windows
+Enter copia o resultado¦Enter copies the result¦Enter copia el resultado
+não é uma conta¦not a calculation¦no es una cuenta
+{a} já está em uso por outro programa. Escolha outro atalho.¦{a} is already used by another program. Choose another shortcut.¦{a} ya lo usa otro programa. Elige otro atajo.
+Ctrl + Shift + Espaço¦Ctrl + Shift + Space¦Ctrl + Shift + Espacio
+Alt + Espaço¦Alt + Space¦Alt + Espacio
+Alt + Shift + Espaço¦Alt + Shift + Space¦Alt + Shift + Espacio
+Ctrl + Espaço¦Ctrl + Space¦Ctrl + Espacio
+O GitHub limitou as consultas desta internet. Tente de novo depois das {a}.¦GitHub limited requests from this connection. Try again after {a}.¦GitHub limitó las consultas de esta conexión. Prueba de nuevo después de las {a}.
+Não consegui falar com o GitHub. Confira a internet e tente de novo.¦Could not reach GitHub. Check your internet and try again.¦No pude conectar con GitHub. Revisa internet e inténtalo de nuevo.
+não há versão nova¦there is no new version¦no hay versión nueva
+o release não tem o instalador¦the release has no installer¦la versión publicada no tiene instalador
+não consegui conferir o arquivo; baixe pela página do release¦could not verify the file; download it from the release page¦no pude verificar el archivo; descárgalo desde la página
+arquivo grande demais¦file too large¦archivo demasiado grande
+o arquivo baixado não confere; tente de novo¦the downloaded file does not match; try again¦el archivo descargado no coincide; inténtalo de nuevo
+Céu limpo¦Clear sky¦Cielo despejado
+Quase limpo¦Mostly clear¦Casi despejado
+Parcialmente nublado¦Partly cloudy¦Parcialmente nublado
+Nublado¦Cloudy¦Nublado
+Garoa¦Drizzle¦Llovizna
+Chuva fraca¦Light rain¦Lluvia débil
+Chuva forte¦Heavy rain¦Lluvia fuerte
+Pancadas de chuva¦Rain showers¦Chubascos
+Temporal¦Storm¦Temporal
+Trovoada¦Thunderstorm¦Tormenta
+Libra¦Pound¦Libra
+Peso arg.¦Arg. peso¦Peso arg.
+Ouro US$¦Gold US$¦Oro US$
+Selic a.a.¦Selic (yearly)¦Selic anual
+IPCA mês¦IPCA (month)¦IPCA mes
+IGP-M mês¦IGP-M (month)¦IGP-M mes
+＋ Texto¦＋ Text¦＋ Texto
+＋ Imagem¦＋ Image¦＋ Imagen
+de¦of¦de
+CDI a.a.¦CDI (yearly)¦CDI anual
+IPCA 12m¦IPCA 12m¦IPCA 12m
+⚙ Ajustes¦⚙ Settings¦⚙ Ajustes
+Geral¦General¦General
+Versão¦Version¦Versión
+Iniciar junto com o Windows¦Start with Windows¦Iniciar junto con Windows

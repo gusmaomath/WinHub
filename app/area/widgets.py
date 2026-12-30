@@ -13,6 +13,7 @@ from pathlib import Path
 import webview
 
 from area import desktop
+from nucleo import midia
 from informacoes import musica
 from nucleo.caminhos import INTERFACE
 
@@ -44,6 +45,9 @@ class Api:
 
     def __init__(self, modulo):
         self._modulo = modulo
+
+    def idioma_url(self):
+        return f"{midia.BASE}/cena/idioma.js"
 
     def midia(self):
         return musica.estado()

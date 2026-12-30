@@ -24,7 +24,7 @@
 const $ = id => document.getElementById(id);
 async function midia() {
   const m = await pywebview.api.midia();
-  $("titulo").textContent = m ? m.titulo || "Sem título" : "Nada tocando";
+  $("titulo").textContent = m ? m.titulo || tr("Sem título") : tr("Nada tocando");
   $("artista").textContent = m ? m.artista : "";
   $("tocar").textContent = m && m.tocando ? "⏸" : "▶";
   $("capa").hidden = !(m && m.capa);
@@ -37,7 +37,15 @@ document.querySelectorAll("button").forEach(b => b.onclick = async () => {
   await pywebview.api.comandar(b.dataset.a);
   setTimeout(midia, 400);
 });
-addEventListener("pywebviewready", () => {
+window.tr = s => s;
+addEventListener("pywebviewready", async () => {
+  await new Promise(async fim => {
+    const s = document.createElement("script");
+    s.src = await pywebview.api.idioma_url();
+    s.onload = () => { traduzirPagina(document.body); fim(); };
+    s.onerror = fim;
+    document.head.append(s);
+  });
   const girar = async () => {
     try { await midia(); } catch (e) { console.error(e); }
     setTimeout(girar, 1500);

@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
+from nucleo import idioma
 from nucleo.caminhos import CENA, INTERFACE, PASTA_FONTES
 
 PORTA = int(os.environ.get("WINHUB_PORTA") or 8761)  # também serve de trava de instância única
@@ -62,6 +63,8 @@ class Pedido(BaseHTTPRequestHandler):
             return self.send_error(404)
         if resto == "dados":
             return self._json(fornecer["dados"](set(url.query.split(","))))
+        if resto in ("cena", "busca") and nome == "idioma.js":
+            return self._texto(idioma.script(), "text/javascript; charset=utf-8")
         if resto == "cena.json":
             return self._json(fornecer["cena"](url.query))
         if resto == "cena" and nome in ("cena.html", "cena.js", "cena.css", "vidro.js", "animados.js", "relogio.js", "efeitos.js", "molduras.js", "molduras.css", "paineis.js", "paineis.css"):
@@ -76,9 +79,12 @@ class Pedido(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def _json(self, dados):
-        texto = json.dumps(dados).encode()
+        self._texto(json.dumps(dados), "application/json")
+
+    def _texto(self, conteudo, tipo):
+        texto = conteudo.encode()
         self.send_response(200)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", tipo)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(texto)))
         self.end_headers()

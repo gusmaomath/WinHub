@@ -56,6 +56,7 @@
   </div>
   <div id="brilho"></div>
 </div>
+<script src="idioma.js"></script>
 <script src="vidro.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -100,7 +101,7 @@ function preparar(e, fundo, base) {
   document.body.classList.toggle("sem-icones", !e.icones);
   document.body.classList.toggle("transparente", !!e.transparente);
   document.body.classList.toggle("fundo-fraco", forca < .3);
-  campo.placeholder = e.dica;
+  campo.placeholder = tr(e.dica);
   $("atras").style.backgroundImage = foto ? `url("${foto}")` : "none";
   requestAnimationFrame(desenharLente);
 }
@@ -138,7 +139,8 @@ function linha(item, n) {
   l.className = "item"; i.className = "icone"; t.className = "texto";
   i.textContent = simbolos[item.tipo] || item.nome[0].toUpperCase();
   const nome = document.createElement("div"), det = document.createElement("div");
-  nome.textContent = item.nome; det.textContent = item.detalhe; det.className = "detalhe";
+  nome.textContent = !previa && ["programa", "arquivo", "pasta", "conta", "site"].includes(item.tipo) ? item.nome : tr(item.nome);
+  det.textContent = !previa && ["arquivo", "pasta"].includes(item.tipo) ? item.detalhe : tr(item.detalhe); det.className = "detalhe";
   t.append(nome, det); l.append(i, t);
   l.onclick = () => previa || escolher(item, det);
   l.onmousemove = () => marcar(n);
@@ -157,7 +159,7 @@ function linha(item, n) {
 function escolher(item, detalhe) {
   if (item.confirmar && armado !== item.chave) {
     armado = item.chave;
-    (detalhe || lista.children[marcado].querySelector(".detalhe")).textContent = "Aperte Enter de novo para confirmar";
+    (detalhe || lista.children[marcado].querySelector(".detalhe")).textContent = tr("Aperte Enter de novo para confirmar");
     return;
   }
   armado = "";

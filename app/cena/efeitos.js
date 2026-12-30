@@ -1,4 +1,4 @@
-// Camadas de efeito sobre (ou sob) os widgets: chuva, neve, poeira, vaga-lumes, neblina, luz e vinheta.
+// Camadas de efeito sobre (ou sob) os widgets: chuva, neve, poeira, vaga-lumes, neblina, luz, vinheta, brasas, folhas, fumaça, relâmpago, raios de luz e granulado.
 "use strict";
 const Efeitos = (() => {
   const rgba = (cor, a) => `rgba(${[1, 3, 5].map(i => parseInt((cor || "#ffffff").slice(i, i + 2), 16)).join()},${a})`;
@@ -88,6 +88,94 @@ const Efeitos = (() => {
       g.addColorStop(1, rgba(e.cor, e.opacidade / 100));
       c.fillStyle = g;
       c.fillRect(0, 0, l, a);
+    },
+    brasas(c, l, a, t, e, m) {
+      const r = sorteio(97), n = e.quantidade * 3;
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < n; i++) {
+        const fundo = .3 + r() * .7, fase = r() * 6.28;
+        const sobe = volta(r() + t * .06 * fundo, 1), y = a * (1.05 - sobe * 1.1);
+        const x = volta(r() * l + Math.sin(t * 1.3 + fase) * 22 * m + (a - y) * Math.tan(e.angulo * Math.PI / 180), l);
+        nuvem(c, x, y, 9 * fundo * e.tamanho / 100 * m, e.cor, e.opacidade / 100 * (1 - sobe) * (.6 + .4 * Math.sin(t * 6 + fase)));
+      }
+      c.globalCompositeOperation = "source-over";
+    },
+    folhas(c, l, a, t, e, m) {
+      const r = sorteio(101), n = Math.ceil(e.quantidade * .9);
+      c.fillStyle = e.cor;
+      for (let i = 0; i < n; i++) {
+        const fundo = .4 + r() * .6, fase = r() * 6.28;
+        const y = volta(r() * a + t * 90 * fundo * m, a + 60) - 30;
+        const x = volta(r() * l + Math.sin(t * .9 + fase) * 60 * m + y * Math.tan(e.angulo * Math.PI / 180), l);
+        const s = 13 * fundo * e.tamanho / 100 * m;
+        c.save();
+        c.translate(x, y);
+        c.rotate(t * (.6 + fundo) + fase);
+        c.scale(1, .35 + .65 * Math.abs(Math.sin(t * 1.7 + fase)));
+        c.globalAlpha = e.opacidade / 100 * fundo;
+        c.beginPath();
+        c.moveTo(-s, 0);
+        c.quadraticCurveTo(0, -s * .8, s, 0);
+        c.quadraticCurveTo(0, s * .8, -s, 0);
+        c.fill();
+        c.restore();
+      }
+    },
+    fumaca(c, l, a, t, e) {
+      const r = sorteio(107), n = 4 + Math.round(e.quantidade / 6);
+      for (let i = 0; i < n; i++) {
+        const sobe = volta(r() + t * (.015 + r() * .02), 1), base = r() * l;
+        const raio = Math.max(l, a) * (.05 + sobe * .14) * e.tamanho / 100;
+        const x = base + Math.sin(t * .4 + i) * raio * .4 + sobe * a * Math.tan(e.angulo * Math.PI / 180);
+        nuvem(c, x, a * (1.1 - sobe), raio, e.cor, e.opacidade / 100 * .3 * Math.sin(sobe * Math.PI));
+      }
+    },
+    relampago(c, l, a, t, e, m) {
+      const ciclo = 9 - e.quantidade * .07, k = Math.floor(t / ciclo), dentro = t / ciclo - k;
+      const clarao = dentro * ciclo;  // segundos desde o começo do ciclo
+      if (clarao > .55) return;
+      const forca = e.opacidade / 100 * Math.max(0, 1 - clarao * 1.8) * (clarao > .12 && clarao < .2 ? .2 : 1);
+      const r = sorteio(113 + (k % 997) * 31);
+      r();
+      let x = l * (.1 + r() * .8), y = 0;
+      c.globalAlpha = forca * .35;
+      c.fillStyle = e.cor;
+      c.fillRect(0, 0, l, a);
+      c.globalAlpha = forca;
+      c.strokeStyle = e.cor;
+      c.lineWidth = 2.6 * e.tamanho / 100 * m;
+      c.beginPath();
+      c.moveTo(x, y);
+      while (y < a * .75) {
+        x += (r() - .5) * 90 * m + Math.tan(e.angulo * Math.PI / 180) * 20 * m;
+        y += (20 + r() * 50) * m;
+        c.lineTo(x, y);
+      }
+      c.stroke();
+    },
+    raios(c, l, a, t, e) {
+      const r = sorteio(127), n = 3 + Math.round(e.quantidade / 10), comprido = Math.hypot(l, a) * 1.2;
+      const x0 = l * (.5 - e.angulo / 60), y0 = -a * .15;
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < n; i++) {
+        const meio = Math.PI / 2 + (r() - .5) * 1.3 + Math.sin(t * .15 + i) * .06, abre = (.02 + r() * .05) * e.tamanho / 100;
+        const g = c.createRadialGradient(x0, y0, 0, x0, y0, comprido);
+        g.addColorStop(0, rgba(e.cor, e.opacidade / 100 * .4 * (.5 + .5 * Math.sin(t * (.3 + r() * .4) + i * 2))));
+        g.addColorStop(1, rgba(e.cor, 0));
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.arc(x0, y0, comprido, meio - abre, meio + abre);
+        c.fill();
+      }
+      c.globalCompositeOperation = "source-over";
+    },
+    granulado(c, l, a, t, e, m) {
+      const r = sorteio(131 + Math.floor(t * 24) % 8), n = Math.round(l * a / 900 * e.quantidade / 50);
+      c.fillStyle = e.cor;
+      c.globalAlpha = e.opacidade / 100 * .6;
+      const s = Math.max(1, 1.8 * e.tamanho / 100 * m);
+      for (let i = 0; i < n; i++) c.fillRect(r() * l, r() * a, s, s);
     },
   };
 

@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 const NOMES = {relogio: "Relógio", sistema: "Computador", clima: "Temperatura", mercado: "Mercado", texto: "Texto", imagem: "Imagem", midia: "Mídia"};
 const ICONES = {relogio: "12:00", clima: "23°", sistema: "%", mercado: "▲▼", midia: "♫", texto: "Aa", imagem: "▣"};
+window.tr = s => s;  // até o idioma.js chegar
 let S = null, monitor = null, selecionado = null, editando = null, historico = [];
 const quadros = new Map();  // id do monitor -> {caixa, iframe, pronto}
 let edQuadro = null, edMarcado = null, temporizador = null, edTemporizador = null;
@@ -10,16 +11,17 @@ let edQuadro = null, edMarcado = null, temporizador = null, edTemporizador = nul
 
 function el(tag, props = {}, ...filhos) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
+  for (let [k, v] of Object.entries(props)) {
+    if (k === "textContent" || k === "title" || k === "placeholder" || k === "label") v = tr(v);
     if (k === "classe") e.className = v;
     else if (k in e) e[k] = v;
     else e.setAttribute(k, v);
   }
-  e.append(...filhos.filter(f => f !== null && f !== undefined && f !== false));
+  e.append(...filhos.filter(f => f !== null && f !== undefined && f !== false).map(f => typeof f === "string" ? tr(f) : f));
   return e;
 }
 function avisar(texto) {
-  $("aviso").textContent = texto;
+  $("aviso").textContent = tr(texto);
   $("aviso").classList.add("visivel");
   clearTimeout(avisar.t);
   avisar.t = setTimeout(() => $("aviso").classList.remove("visivel"), 3200);
@@ -31,6 +33,7 @@ async function chamar(nome, ...args) {
 const copia = v => JSON.parse(JSON.stringify(v));
 const novoId = () => Math.random().toString(16).slice(2, 12);
 const item = id => S.biblioteca.find(i => i.id === id);
+const nomeDe = i => i.incluido ? i.nome : i.nome + "\u200b";  // nome dado pela pessoa não se traduz
 
 // Confirmação padrão: título, frase e dois botões. Devolve true só no botão da direita.
 function perguntar(titulo, frase, ok = "Confirmar", perigo = false) {
@@ -62,7 +65,7 @@ function escolha(rotulo, opcoes, valor, aoMudar) {
       }})));
     return campo(rotulo, grupo);
   }
-  const s = el("select", {}, ...opcoes.map(([v, t]) => new Option(t, v)));
+  const s = el("select", {}, ...opcoes.map(([v, t]) => new Option(tr(t), v)));
   s.value = valor ?? "";
   s.onchange = () => aoMudar(s.value);
   return campo(rotulo, s);
@@ -206,7 +209,7 @@ function novoElemento(tipo, extra = {}) {
   return {id: novoId(), tipo, x: 50, y: {relogio: 24, sistema: 70, clima: 46, mercado: 60, texto: 55, imagem: 50}[tipo] || 50,
     tamanho: {relogio: 9, sistema: 1.8, clima: 5, mercado: 1.8, texto: 4, imagem: 20}[tipo], fonte: "Segoe UI", cor: "#ffffff",
     opacidade: 1, cartao: false, sombra: true,
-    ...(tipo === "relogio" ? copia(modelos()[1][1]) : {}),
+    ...(tipo === "relogio" ? {...copia(modelos()[1][1]), idioma: {en: "en-US", es: "es-ES"}[window.IDIOMA] || "pt-BR"} : {}),  // relógio novo nasce no idioma do programa
     ...(tipo === "sistema" ? {itens: ["cpu", "memoria", "gpu", "gpu_temp"], estilo: "linhas"} : {}),
     ...(tipo === "mercado" ? {ativos: ["dolar", "euro", "btc", "ibov", "selic"], estilo: "lista"} : {}), ...extra};
 }
@@ -230,7 +233,7 @@ async function adicionar(tipo) {
 const nomeDaFonte = f => f.replace(/\.\w+$/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
 function seletorDeFonte(valor, aoMudar, rotulo = "Fonte", herdar = false) {
   const s = el("select");
-  if (herdar) s.append(new Option("A mesma do widget", ""));
+  if (herdar) s.append(new Option(tr("A mesma do widget"), ""));
   const grupo = (titulo, lista) => lista.length && s.append(el("optgroup", {label: titulo},
     ...lista.map(f => new Option(nomeDaFonte(f), "arquivo:" + f))));
   grupo("Importadas", S.fontes_importadas);
@@ -454,7 +457,9 @@ function secaoDasLetras(e, aplicar) {
 }
 
 const EFEITOS = {chuva: ["Chuva", "#b8d4ff"], neve: ["Neve", "#ffffff"], poeira: ["Poeira", "#e8d9ff"],
-  vagalumes: ["Vaga-lumes", "#ffe27a"], neblina: ["Neblina", "#c9cfe0"], luz: ["Luz colorida", "#ff4f8e"], vinheta: ["Vinheta", "#000000"]};
+  vagalumes: ["Vaga-lumes", "#ffe27a"], neblina: ["Neblina", "#c9cfe0"], luz: ["Luz colorida", "#ff4f8e"], vinheta: ["Vinheta", "#000000"],
+  brasas: ["Brasas", "#ff8a3d"], folhas: ["Folhas", "#d9822b"], fumaca: ["Fumaça", "#9aa0b4"], relampago: ["Relâmpago", "#dfe8ff"],
+  raios: ["Raios de luz", "#ffe9b0"], granulado: ["Granulado", "#ffffff"]};
 function secaoDeEfeitos(t) {
   const lista = t.efeitos || [];
   const mudar = (funcao, redesenhar = true) => mudarTela(tela => { tela.efeitos = tela.efeitos || []; funcao(tela.efeitos); }, redesenhar);
@@ -576,7 +581,7 @@ function desenharPainel() {
   const partes = [el("h3", {textContent: "Monitor " + (n + 1)}),
     el("p", {classe: "fraco", textContent: "Adicione widgets pela lateral esquerda. O fundo e os widgets deste monitor são desenhados pelo WinHub."}),
     el("h3", {textContent: "Fundo"}),
-    escolha("Arquivo", [["", "Papel de parede do Windows"], ...S.biblioteca.map(i => [i.id, i.nome])], t.fundo || "",
+    escolha("Arquivo", [["", "Papel de parede do Windows"], ...S.biblioteca.map(i => [i.id, nomeDe(i)])], t.fundo || "",
       v => mudarTela(tela => Object.assign(tela, {fundo: v || null, zoom: 1, px: 50, py: 50}))),
     escolha("Encaixe", [["cover", "Preencher"], ["contain", "Ajustar (inteiro)"], ["fill", "Esticar"]], t.encaixe,
       v => mudarTela(tela => tela.encaixe = v)),
@@ -697,14 +702,14 @@ function desenharBiblioteca() {
   $("itens").replaceChildren(...(lista.length ? lista.map(i => el("div", {classe: "item" + (i.id === escolhido ? " sel" : ""),
     onclick: () => { escolhido = i.id; desenharBiblioteca(); }},
     miniatura(i.tipo, i.tipo === "web" ? "" : i.url, i),
-    el("div", {classe: "corpo"}, el("b", {textContent: i.nome, title: i.nome}),
+    el("div", {classe: "corpo"}, el("b", {textContent: nomeDe(i), title: nomeDe(i)}),
       el("span", {classe: "fraco", textContent: !i.existe ? "arquivo não encontrado" : DESCRICAO[i.tipo]})))) : [el("p", {classe: "fraco", textContent: "Nada encontrado."})]));
   painelBiblioteca();
 }
 function painelBiblioteca() {
   const i = item(escolhido);
   if (!i) return $("bib_painel").replaceChildren(el("h3", {textContent: "Nenhum item"}), texto("Clique num item para usar, editar ou excluir."));
-  $("bib_painel").replaceChildren(...[miniatura(i.tipo, i.tipo === "web" ? "" : i.url, i), el("h3", {textContent: i.nome}), texto(DESCRICAO[i.tipo]),
+  $("bib_painel").replaceChildren(...[miniatura(i.tipo, i.tipo === "web" ? "" : i.url, i), el("h3", {textContent: nomeDe(i)}), texto(DESCRICAO[i.tipo]),
     el("h3", {textContent: "Usar em"}),
     el("div", {classe: "botoes"}, ...S.monitores.map((m, n) => botao("Tela " + (n + 1), () => usar(i.id, m.id))),
       S.monitores.length > 1 ? botao("Todas", () => usar(i.id)) : null),
@@ -765,7 +770,7 @@ function previaEditor() { if (edQuadro) enviar(edQuadro, cenaEditor(), edMarcado
 function desenharEditor() {
   const meus = S.biblioteca.filter(i => !i.incluido);
   if (!meus.some(i => i.id === editando)) editando = meus[0]?.id || null;
-  $("ed_item").replaceChildren(...meus.map(i => new Option(i.nome, i.id)));
+  $("ed_item").replaceChildren(...meus.map(i => new Option(nomeDe(i), i.id)));
   $("ed_item").value = editando || "";
   const i = item(editando);
   $("ed_vazio").hidden = !!i;
@@ -848,7 +853,7 @@ function mensagemEditor(d) {
 
 function cartao(titulo, ...partes) { return el("div", {classe: "cartao"}, el("h3", {textContent: titulo}), ...partes); }
 function texto(t) { return el("p", {classe: "fraco", textContent: t}); }
-async function opcao(nome, valor) { S = await chamar("opcao", nome, valor); desenharAjustes(); desenharBusca(); }
+async function opcao(nome, valor) { S = await chamar("opcao", nome, valor); aplicarTema(); desenharBusca(); }
 
 const TEMAS_DA_BUSCA = [["vidro", "Vidro líquido"], ["cristal", "Cristal"], ["fosco", "Fosco"], ["escuro", "Escuro"],
   ["claro", "Claro"], ["solido", "Sólido"], ["gradiente", "Gradiente"], ["contorno", "Contorno"], ["neon", "Neon"],
@@ -1032,29 +1037,61 @@ function aplicarTema() {
   document.documentElement.dataset.tema = claro ? "claro" : "escuro";
 }
 claroNoWindows.addEventListener("change", () => { if (S) { aplicarTema(); chamar("tema_janela"); } });
-function desenharAjustes() {
-  aplicarTema();
-  const aviso = el("p", {classe: "fraco"});
-  $("opcoes").replaceChildren(
-    cartao("Aparência", escolha("Modo", [["sistema", "Windows"], ["claro", "Claro"], ["escuro", "Escuro"]], S.tema,
-      v => opcao("tema", v))),
-    cartao("Sistema", marca("Iniciar com o Windows", S.inicia, v => opcao("inicia", v)),
-      marca("Pausar o fundo quando uma janela cobrir o monitor", S.pausar, v => opcao("pausar", v)),
-      marca("Travar o cartão de mídia", S.travar_widgets, v => opcao("travar_widgets", v))));
-  $("aj_painel").replaceChildren(el("h3", {textContent: "Atualização"}), texto("Versão " + S.versao),
-    marca("Atualizar sozinho", S.autoatualizar, v => opcao("autoatualizar", v)),
-    el("div", {classe: "botoes"}, botao("Procurar atualizações", async () => {
-      aviso.textContent = "procurando…";
-      const u = await chamar("procurar_atualizacao").catch(() => null);
-      aviso.textContent = u ? u.texto : "";
-      if (!u || !u.nova || !u.pode_instalar) return;
-      if (!await perguntar(`Versão ${u.nova} disponível`, `Você está na ${u.atual}. Atualizar agora? O WinHub fecha e abre de novo sozinho.`, "Atualizar")) return;
-      aviso.textContent = "baixando a atualização…";
-      aviso.textContent = await chamar("atualizar_agora").catch(() => "") || "";
-    })), aviso,
-    el("h3", {textContent: "Privacidade"}), texto("Seus arquivos e ajustes ficam na pasta dados, neste computador."),
+// Ajustes: a mesma janela do Stream Hub (abas; idioma e aparência valem no clique, o resto ao Salvar)
+function segmentos(rotulo, opcoes, valor, aoMudar) {
+  const grupo = el("div", {classe: "segmentos cheio"}, ...opcoes.map(([v, t]) => el("button", {type: "button", textContent: t,
+    classe: v === valor ? "ativo" : "", onclick: ev => {
+      grupo.querySelectorAll("button").forEach(b => b.classList.toggle("ativo", b === ev.currentTarget));
+      aoMudar(v);
+    }})));
+  return [el("span", {classe: "rotulo", textContent: rotulo}), grupo];
+}
+function abrirAjustes() {
+  const escolhido = {inicia: S.inicia, pausar: S.pausar, travar_widgets: S.travar_widgets, autoatualizar: S.autoatualizar};
+  const chave = (nome, rotulo) => {
+    const i = el("input", {type: "checkbox", checked: !!escolhido[nome]});
+    i.onchange = () => escolhido[nome] = i.checked;
+    return el("label", {classe: "chave"}, i, rotulo);
+  };
+  const aviso = el("p", {classe: "fraco", role: "status"});
+  const procurar = el("button", {type: "button", textContent: "Procurar atualizações", onclick: async () => {
+    aviso.textContent = tr("procurando…");
+    const u = await chamar("procurar_atualizacao").catch(() => null);
+    aviso.textContent = u ? tr(u.texto) : "";
+    if (!u || !u.nova || !u.pode_instalar) return;
+    if (!await perguntar(`Versão ${u.nova} disponível`, `Você está na ${u.atual}. Atualizar agora? O WinHub fecha e abre de novo sozinho.`, "Atualizar")) return;
+    aviso.textContent = tr("baixando a atualização…");
+    aviso.textContent = tr(await chamar("atualizar_agora").catch(() => "") || "");
+  }});
+  const abas = [["Geral", [
+    // o nome de cada idioma fica no próprio idioma: o caractere invisível impede a tradução
+    ...segmentos("Idioma", [["auto", "Windows"], ["pt", "Português\u200b"], ["en", "English"], ["es", "Español"]], S.idioma,
+      v => chamar("opcao", "idioma", v)),
+    ...segmentos("Aparência", [["sistema", "Sistema"], ["claro", "Claro"], ["escuro", "Escuro"]], S.tema, v => opcao("tema", v)),
+    chave("inicia", "Iniciar junto com o Windows"),
+    chave("pausar", "Pausar o fundo quando uma janela cobrir o monitor"),
+    chave("travar_widgets", "Travar o cartão de mídia")]],
+  ["Versão", [texto("Versão " + S.versao), chave("autoatualizar", "Atualizar sozinho"),
+    el("div", {classe: "botoes"}, procurar), aviso]],
+  ["Privacidade", [texto("Seus arquivos e ajustes ficam na pasta dados, neste computador."),
     texto("A internet é usada para atualizações, para o clima da cidade escolhida (Open-Meteo, CC BY 4.0), para as cotações dos widgets de mercado e nas buscas que você pedir."),
-    texto("Com a busca em liquid glass, a parte da tela atrás dela é fotografada só na memória para fazer o efeito."));
+    texto("Com a busca em liquid glass, a parte da tela atrás dela é fotografada só na memória para fazer o efeito.")]]];
+  const paineis = abas.map(([, partes], n) => el("div", {classe: "painel-aba", hidden: n > 0}, ...partes));
+  const guias = abas.map(([nome], n) => el("button", {type: "button", textContent: nome, classe: n ? "" : "ativa", onclick: () => {
+    guias.forEach((g, k) => g.classList.toggle("ativa", k === n));
+    paineis.forEach((p, k) => p.hidden = k !== n);
+  }}));
+  const d = el("dialog", {classe: "ajustes"}, el("form", {method: "dialog"}, el("h2", {textContent: "Ajustes"}),
+    el("div", {classe: "guias"}, ...guias), ...paineis,
+    el("div", {classe: "dialogo-botoes"}, el("button", {value: "nao", textContent: "Cancelar"}),
+      el("button", {value: "sim", textContent: "Salvar", classe: "primario"}))));
+  document.body.append(d);
+  d.showModal();
+  d.onclose = async () => {
+    d.remove();
+    if (d.returnValue !== "sim") return;
+    for (const [nome, v] of Object.entries(escolhido)) if (v !== !!S[nome]) await opcao(nome, v);
+  };
 }
 
 // ---------- geral ----------
@@ -1085,7 +1122,7 @@ function desenharTudo() {
   desenharPainel();
   atualizarPrevias();
   desenharBiblioteca();
-  desenharAjustes();
+  aplicarTema();
   desenharBusca();
   if ($("barra").classList.contains("ativa")) desenharBarra();
   if ($("editor").classList.contains("ativa")) desenharEditor();
@@ -1098,6 +1135,7 @@ function cabecalho() {
   document.querySelectorAll(".acoes").forEach(a => a.classList.toggle("ativa", a.dataset.de === aba.id));
 }
 function abrirAba(nome) {
+  sessionStorage.aba = nome;  // trocar o idioma recarrega a página: volta para onde estava
   document.querySelectorAll("nav>button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === nome));
   document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a.id === nome));
   cabecalho();
@@ -1112,6 +1150,7 @@ function abrirAba(nome) {
 document.querySelectorAll("nav>button").forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
 document.querySelectorAll(".lado").forEach(b => b.onclick = () => b.classList.toggle("fechado", document.body.classList.toggle(b.dataset.lado)));
 $("desfazer").onclick = desfazer;
+$("ajustes_abrir").onclick = abrirAjustes;
 $("busca").oninput = desenharBiblioteca;
 $("importar").onclick = async () => {
   const r = await chamar("importar");
@@ -1172,6 +1211,9 @@ addEventListener("pywebviewready", async () => {
   MIDIA = S.cena_url.split("/cena/")[0];
   for (const css of ["molduras", "paineis"])
     document.head.append(el("link", {rel: "stylesheet", href: `${MIDIA}/cena/${css}.css`}));
-  await Promise.all(["animados", "relogio", "vidro", "molduras", "paineis"].map(n => carregarScript(`${MIDIA}/cena/${n}.js`)));
+  await Promise.all(["idioma", "animados", "relogio", "vidro", "molduras", "paineis"].map(n => carregarScript(`${MIDIA}/cena/${n}.js`)));
+  traduzirPagina(document.body);
+  const voltar = sessionStorage.aba;
   desenharTudo();
+  if (voltar) abrirAba(voltar);
 });

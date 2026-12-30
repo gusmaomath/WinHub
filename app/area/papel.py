@@ -155,6 +155,7 @@ class Papel:
                 hwnd = janela.native.Handle.ToInt64()
                 desktop.prender(hwnd, fundo, m)
                 self.janelas[m["id"]] = {"janela": janela, "hwnd": hwnd, "pausado": False, "aovivo": aovivo}
+                janela.events.loaded += lambda i=self.janelas[m["id"]]: i.update(pausado=False)
             self.pendente = False
 
     def parar(self):

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pesquisa import calculadora
 from nucleo import config
+from nucleo import idioma
 
 SEM_JANELA = 0x08000000
 PULAR = {"node_modules", "__pycache__", "venv", "build", "dist", "target", "appdata", "$recycle.bin"}
@@ -105,7 +106,8 @@ def _do_windows(termo):
     if len(termo) < 3:
         return []
     def serve(nome, outras):
-        return any(p.startswith(termo) for p in [simples(nome), *simples(nome).split(), *outras.split()])
+        nomes = [simples(n) for n in (nome, idioma.tr(nome))]
+        return any(p.startswith(termo) for p in [*nomes, *" ".join(nomes).split(), *outras.split()])
     achados = [{"tipo": "sistema", "nome": n, "detalhe": "comando do Windows", "alvo": c, "confirmar": conf}
                for n, c, outras, conf in COMANDOS if serve(n, outras)]
     achados += [{"tipo": "ajuste", "nome": n, "detalhe": "Configurações do Windows", "alvo": a}

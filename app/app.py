@@ -20,6 +20,8 @@ from webview.dom import DOMEventHandler
 from nucleo import atualizacao
 from area import barra
 from nucleo import config
+from nucleo import idioma
+from nucleo.idioma import tr
 from pesquisa import lancador
 from nucleo import midia
 from area import papel
@@ -66,7 +68,7 @@ def vigiar(cfg, saindo, visivel, atualizar, icone):
                         if atualizacao.instalar(atualizar):
                             return
                 elif nova != avisada:
-                    icone.notify(f"Versão {nova} disponível.", "WinHub")
+                    icone.notify(tr(f"Versão {nova} disponível."), "WinHub")
                     avisada = nova
             abrindo = False
         except Exception as erro:  # a atualização nunca derruba o programa
@@ -96,10 +98,11 @@ def main():
     try:
         midia.iniciar()
     except OSError:
-        ctypes.windll.user32.MessageBoxW(None, "O WinHub já está aberto (veja o ícone perto do relógio).",
+        ctypes.windll.user32.MessageBoxW(None, tr("O WinHub já está aberto (veja o ícone perto do relógio)."),
                                          "WinHub", 0x40)
         return
     cfg = config.Config(desktop.monitores())
+    idioma.definir(cfg.dados.get("idioma"))
     modulo = papel.Papel(cfg)
     cartao = widgets.Widgets(cfg)
     faixa = barra.Barra(cfg)
@@ -154,6 +157,14 @@ def main():
         sair()  # o instalador precisa do programa fechado
 
     api._atualizar = atualizar
+
+    def trocar_idioma():
+        """Recarrega as janelas abertas para o texto novo aparecer sem reiniciar."""
+        icone.update_menu()
+        abertas = [j for j in webview.windows]
+        threading.Timer(0.3, lambda: [j.evaluate_js("location.reload()") for j in abertas]).start()
+
+    api._trocar_idioma = trocar_idioma
     janela.events.closing += ao_fechar
     janela.events.shown += lambda: tema.barra_de_titulo(janela, cfg.dados["tema"])
     janela.events.loaded += lambda: tema.barra_de_titulo(janela, cfg.dados["tema"])
@@ -162,7 +173,7 @@ def main():
     janela.events.loaded += lambda: aceitar_arrastados(janela, api)
     janela.events.loaded += lambda: visivel.is_set() or na_janela("window.dormir && dormir()")
     icone = pystray.Icon("winhub", figura(), "WinHub", pystray.Menu(
-        pystray.MenuItem("Abrir", abrir, default=True), pystray.MenuItem("Sair", sair)))
+        pystray.MenuItem(lambda _: tr("Abrir"), abrir, default=True), pystray.MenuItem(lambda _: tr("Sair"), sair)))
     icone.run_detached()
     threading.Thread(target=vigiar, args=(cfg, saindo, visivel, atualizar, icone), daemon=True).start()
 

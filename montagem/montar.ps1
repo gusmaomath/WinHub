@@ -26,7 +26,7 @@ if (Test-Path -LiteralPath $dados) {
 }
 try {
     & $Python -m PyInstaller --noconfirm --clean --noupx --windowed --name WinHub --icon "$b\winhub.ico" --version-file "$b\WinHub.versao.txt" `
-      --add-data "$r\app\interface;interface" --add-data "$r\app\cena;cena" --add-data "$dll;nativo" --add-data "$r\app\fontes;fontes" --add-data "$r\app\versao.json;." `
+      --add-data "$r\app\interface;interface" --add-data "$r\app\cena;cena" --add-data "$dll;nativo" --add-data "$r\app\fontes;fontes" --add-data "$r\app\nucleo\idiomas.txt;nucleo" --add-data "$r\app\versao.json;." `
       --collect-all winrt --paths "$r\app" `
       --distpath $Destino --workpath "$b\app" --specpath "$b\app" --log-level ERROR "$r\app\app.py"
     if ($LASTEXITCODE -ne 0) { throw "a montagem do programa falhou" }
