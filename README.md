@@ -2,13 +2,14 @@
 
 Um programa para Windows que reúne a personalização da área de trabalho. Gratuito e de código aberto.
 
-## O que a versão 1 faz
+## O que ele faz
 
 - **Lançador** (Ctrl + Shift + Espaço): abre programas e arquivos das suas pastas, faz contas e busca na web.
 - **Papel de parede** por monitor: vídeo, imagem ou página web atrás dos ícones. O vídeo pausa quando uma janela cobre o monitor.
+- **Widgets** na área de trabalho: relógio, CPU e memória, e controle da música ou vídeo que está tocando. Ligue em Ajustes e arraste para o lugar.
 - **Atualização automática** pelos releases deste repositório (dá para desligar).
 
-Ainda não tem widgets nem ajustes da barra de tarefas.
+Ainda não tem ajustes da barra de tarefas.
 
 ## Instalar
 

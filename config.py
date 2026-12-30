@@ -13,10 +13,14 @@ class Config:
     def __init__(self):
         DADOS.mkdir(parents=True, exist_ok=True)
         self.dados = {"papel": {}, "pausar": True, "atalho": "ctrl+shift+space", "autoatualizar": True}
+        self.dados["travar_widgets"] = False
+        self.dados["widgets"] = {}
         try:
             self.dados.update(json.loads(ARQUIVO.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             pass
+        for nome in ("relogio", "sistema", "midia"):  # ajustes de versões antigas não têm estas chaves
+            self.dados["widgets"].setdefault(nome, {"ligado": False})
 
     def salvar(self):
         novo = ARQUIVO.with_suffix(".novo")

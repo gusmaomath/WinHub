@@ -4,7 +4,9 @@
 param([string]$Python = "python", [string]$Destino = "$env:USERPROFILE\WinHubApp")
 $ErrorActionPreference = "Stop"
 $r = $PSScriptRoot
-if (Get-Process WinHub -ErrorAction SilentlyContinue) { throw "feche o WinHub antes de montar" }
+if (Get-Process WinHub -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Destino\*" }) {
+    throw "feche o WinHub de teste antes de montar"
+}
 $b = "$r\build"
 New-Item -ItemType Directory -Force $b, $Destino | Out-Null
 & $Python "$r\icone.py" "$b\winhub.ico"
@@ -19,6 +21,7 @@ if (Test-Path -LiteralPath $dados) {
 try {
     & $Python -m PyInstaller --noconfirm --clean --noupx --windowed --name WinHub --icon "$b\winhub.ico" `
       --add-data "$r\ajustes.html;." --add-data "$r\lancador.html;." --add-data "$r\versao.json;." `
+      --add-data "$r\widget.html;." --collect-all winrt `
       --distpath $Destino --workpath "$b\app" --specpath "$b\app" --log-level ERROR "$r\app.py"
     if ($LASTEXITCODE -ne 0) { throw "a montagem do programa falhou" }
     # o pacote é feito agora, antes de devolver a pasta dados: nada pessoal vai nele

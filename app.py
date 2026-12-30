@@ -23,6 +23,7 @@ import lancador
 import midia
 import papel
 import sistema
+import widgets
 
 RECURSOS = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 
@@ -34,6 +35,21 @@ class Api:
         self._cfg, self._papel, self._lancador = cfg, modulo, busca
         self._janela = None
         self._atualizar = None
+        self._widgets = None
+
+    def widget(self, nome, ligado):
+        if nome not in widgets.TIPOS:
+            raise ValueError("widget desconhecido")
+        self._cfg.dados["widgets"][nome]["ligado"] = bool(ligado)
+        self._cfg.salvar()
+        if self._widgets:
+            self._widgets.aplicar()
+        return self.estado()
+
+    def travar_widgets(self, travado):
+        self._cfg.dados["travar_widgets"] = bool(travado)
+        self._cfg.salvar()
+        return self.estado()
 
     def estado(self):
         itens, cenas = biblioteca.listar()
@@ -44,7 +60,9 @@ class Api:
                 "atalho": self._cfg.dados["atalho"], "atalhos": {k: v[2] for k, v in atalho.OPCOES.items()},
                 "atalho_erro": self._lancador.atalho.erro if self._lancador else "",
                 "versao": atualizacao.versao()[0], "autoatualizar": self._cfg.dados["autoatualizar"],
-                "inicia": sistema.inicia_com_windows()}
+                "inicia": sistema.inicia_com_windows(), "travar_widgets": self._cfg.dados["travar_widgets"],
+                "widgets": [{"nome": n, "titulo": t[0], "ligado": self._cfg.dados["widgets"][n]["ligado"]}
+                            for n, t in widgets.TIPOS.items()]}
 
     def definir(self, monitor, arquivo):
         if arquivo and not papel.tipo_de(arquivo):
@@ -159,6 +177,7 @@ def main():
         print(f"lançador: {erro}", flush=True)
         lanc = None
     api._lancador = lanc
+    cartoes = api._widgets = widgets.Widgets(cfg)
     saindo = threading.Event()
     visivel = threading.Event()
     if not escondida:
@@ -179,6 +198,7 @@ def main():
     def sair(*_):
         saindo.set()
         modulo.parar()
+        cartoes.parar()
         if lanc:
             lanc.parar()
         icone.stop()
@@ -198,7 +218,7 @@ def main():
     threading.Thread(target=vigiar, args=(cfg, saindo, visivel, atualizar, icone), daemon=True).start()
 
     def ligar():
-        for nome, parte in (("papel", modulo), ("lançador", lanc)):
+        for nome, parte in (("papel", modulo), ("lançador", lanc), ("widgets", cartoes)):
             try:
                 if parte:
                     parte.iniciar()

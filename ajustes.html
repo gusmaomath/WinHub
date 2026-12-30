@@ -22,6 +22,10 @@
 <p>Abre com o atalho abaixo em qualquer programa: programas, arquivos, contas e busca na web.</p>
 <select id="atalho"></select>
 <div id="atalho_erro" style="color:#ff8b8b"></div>
+<h2>Widgets</h2>
+<p>Ficam na área de trabalho, abaixo das janelas. Arraste para mudar de lugar.</p>
+<div id="widgets"></div>
+<label><p><input type="checkbox" id="travar"> Travar a posição</p></label>
 <h2>Programa</h2>
 <label><p><input type="checkbox" id="inicia"> Iniciar com o Windows</p></label>
 <label><p><input type="checkbox" id="autoatualizar"> Atualizar sozinho</p></label>
@@ -56,6 +60,16 @@ function desenhar(s) {
   $("inicia").checked = s.inicia;
   $("autoatualizar").checked = s.autoatualizar;
   $("versao").textContent = s.versao;
+  $("travar").checked = s.travar_widgets;
+  $("widgets").replaceChildren(...s.widgets.map(g => {
+    const rotulo = el("label"), caixa = el("input"), p = el("p");
+    caixa.type = "checkbox";
+    caixa.checked = g.ligado;
+    caixa.onchange = () => chamar("widget", g.nome, caixa.checked);
+    p.append(caixa, " " + g.titulo);
+    rotulo.append(p);
+    return rotulo;
+  }));
   $("atalho_erro").textContent = s.atalho_erro;
   $("telas").replaceChildren(...s.telas.map((t, n) => {
     const c = el("div", "", "cartao" + (t.id === alvo ? " ativo" : ""));
@@ -78,6 +92,7 @@ function desenhar(s) {
     return c;
   }));
 }
+$("travar").onchange = e => chamar("travar_widgets", e.target.checked);
 $("inicia").onchange = e => chamar("iniciar_com_windows", e.target.checked);
 $("autoatualizar").onchange = e => chamar("autoatualizar", e.target.checked);
 $("procurar").onclick = async () => {
