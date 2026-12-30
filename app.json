@@ -1,0 +1,9 @@
+{
+  "nome": "WinHub",
+  "id": "WinHub",
+  "exe": "WinHub.exe",
+  "icone": "winhub.ico",
+  "frase": "Este assistente vai instalar o programa que personaliza a sua área de trabalho.",
+  "itens": ["Papéis de parede em vídeo, GIF e imagem, com editor", "Widgets de relógio, clima, computador, mercado e mídia", "Barra de tarefas e lançador com atalho de teclado"],
+  "depois": "Ele fica no ícone perto do relógio. Na aba Biblioteca, importe um vídeo ou imagem; na aba Telas, posicione os widgets."
+}

@@ -1,27 +1,78 @@
 """Módulo lançador: janela de busca chamada pelo atalho global."""
+import base64
 import ctypes
+import io
+import json
 import sys
 import threading
 from ctypes import wintypes as w
-from pathlib import Path
 
 import webview
+from PIL import ImageGrab
 
 import atalho
 import busca
+import config
 import desktop
 import icones
+import midia
 
-PAGINA = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "lancador.html"
-LARGURA, ALTURA = 640, 440
+PAGINA = f"{midia.BASE}/busca/lancador.html"
+MARGEM = 24  # sobra em volta do painel: mostra a tela de trás e faz o canto arredondado
 
 _u = ctypes.WinDLL("user32")
 _u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
 _u.MonitorFromPoint.restype, _u.MonitorFromPoint.argtypes = w.HMONITOR, [w.POINT, w.DWORD]
 _u.SetForegroundWindow.argtypes = [w.HWND]
 _shcore = ctypes.WinDLL("shcore")
+_dwm = ctypes.WinDLL("dwmapi")
+_dwm.DwmSetWindowAttribute.argtypes = [w.HWND, w.DWORD, ctypes.c_void_p, w.DWORD]
+
+
+def altura_para(estilo):
+    return MARGEM * 2 + 72 + estilo["resultados"] * 48 + 14
 _shcore.GetDpiForMonitor.argtypes = [w.HMONITOR, ctypes.c_int, ctypes.POINTER(w.UINT), ctypes.POINTER(w.UINT)]
 
+
+def cobre_a_tela(classe, janela, monitor, maximizada_comum):
+    """Janela e monitor são (esquerda, topo, direita, baixo). Área de trabalho e barra não contam."""
+    if classe in ("Progman", "WorkerW", "Shell_TrayWnd") or maximizada_comum:
+        return False
+    return janela[0] <= monitor[0] and janela[1] <= monitor[1] and janela[2] >= monitor[2] and janela[3] >= monitor[3]
+
+
+class _Monitor(ctypes.Structure):
+    _fields_ = [("tamanho", w.DWORD), ("tela", w.RECT), ("util", w.RECT), ("marcas", w.DWORD)]
+
+
+def em_tela_cheia():
+    """Jogo, vídeo ou apresentação tomando a tela. O estado "ocupado" do Windows sozinho não serve: ele
+    continua ligado com o jogo aberto atrás e a área de trabalho na frente."""
+    estado = ctypes.c_int()
+    if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(estado)) == 0 and estado.value in (3, 4):
+        return True
+    u = ctypes.WinDLL("user32")  # próprio daqui, para as assinaturas não mexerem com as do resto do módulo
+    u.GetForegroundWindow.restype = w.HWND
+    u.MonitorFromWindow.restype = ctypes.c_void_p
+    u.MonitorFromWindow.argtypes = [w.HWND, w.DWORD]
+    u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    u.GetWindowLongW.argtypes = [w.HWND, ctypes.c_int]
+    u.GetClassNameW.argtypes = [w.HWND, w.LPWSTR, ctypes.c_int]
+    u.GetWindowRect.argtypes = [w.HWND, ctypes.c_void_p]
+    u.IsZoomed.argtypes = [w.HWND]
+    janela = u.GetForegroundWindow()
+    if not janela:
+        return False
+    classe = ctypes.create_unicode_buffer(64)
+    u.GetClassNameW(janela, classe, 64)
+    r, info = w.RECT(), _Monitor(tamanho=ctypes.sizeof(_Monitor))
+    u.GetWindowRect(janela, ctypes.byref(r))
+    if not u.GetMonitorInfoW(u.MonitorFromWindow(janela, 2), ctypes.byref(info)):
+        return False
+    # maximizada com barra de título é uma janela comum (com a barra oculta ela também cobre o monitor)
+    comum = bool(u.IsZoomed(janela)) and u.GetWindowLongW(janela, -16) & 0x00C00000 == 0x00C00000
+    m = info.tela
+    return cobre_a_tela(classe.value, (r.left, r.top, r.right, r.bottom), (m.left, m.top, m.right, m.bottom), comum)
 
 class Api:
     """O que a janela de busca pode pedir."""
@@ -31,7 +82,7 @@ class Api:
         self._icones = {}
 
     def procurar(self, texto):
-        return self._modulo.busca.procurar(str(texto))
+        return self._modulo.busca.procurar(str(texto))[:self._modulo.estilo()["resultados"]]
 
     def icone(self, chave):
         alvo = self._modulo.busca.caminho_do_icone(str(chave))
@@ -57,9 +108,9 @@ class Lancador:
         self.hwnd = None
         self.trava = threading.Lock()
         # criada escondida antes de webview.start, para abrir sem demora
-        self.janela = webview.create_window("WinHub lançador", str(PAGINA), js_api=Api(self), width=LARGURA,
-                                            height=ALTURA, frameless=True, easy_drag=False, on_top=True,
-                                            hidden=True, background_color="#14171e")
+        self.janela = webview.create_window("WinHub lançador", PAGINA, js_api=Api(self), width=640,
+                                            height=440, frameless=True, easy_drag=False, on_top=True,
+                                            hidden=True, background_color="#070a1c")
         self.janela.events.closing += self._ao_fechar
 
     def iniciar(self):
@@ -68,9 +119,25 @@ class Lancador:
         self.hwnd = self.janela.native.Handle.ToInt64()
         ex = desktop.u.GetWindowLongPtrW(self.hwnd, -20)
         desktop.u.SetWindowLongPtrW(self.hwnd, -20, (ex & ~0x00040000) | 0x00000080)  # fora da barra de tarefas
+        sem_canto = ctypes.c_int(1)  # quem arredonda é a página
+        _dwm.DwmSetWindowAttribute(self.hwnd, 33, ctypes.byref(sem_canto), 4)
         self._na_janela(self._ligar_perda_de_foco)
         self.busca.atualizar()
         self.atalho.ligar(self.config.dados["atalho"])
+
+    def estilo(self):
+        return {**config.BUSCA, **self.config.dados["busca"]}
+
+    def _fundo(self, x, y, largura, altura):
+        """A tela atrás da janela, só na memória, para o vidro desfocar e distorcer."""
+        try:
+            img = ImageGrab.grab((x, y, x + largura, y + altura), all_screens=True).convert("RGB")
+            saida = io.BytesIO()
+            img.save(saida, "JPEG", quality=88)
+            return "data:image/jpeg;base64," + base64.b64encode(saida.getvalue()).decode()
+        except OSError as erro:
+            print(f"lançador: {erro}", flush=True)
+            return ""
 
     def trocar_atalho(self, nome):
         return self.atalho.ligar(nome)
@@ -100,7 +167,7 @@ class Lancador:
         with self.trava:
             if self.visivel():
                 self.esconder()
-            else:
+            elif not (self.config.dados.get("ignorar_tela_cheia") and em_tela_cheia()):
                 self.mostrar()
 
     def mostrar(self):
@@ -111,11 +178,17 @@ class Lancador:
         dpi, outro = w.UINT(96), w.UINT()
         _shcore.GetDpiForMonitor(monitor, 0, ctypes.byref(dpi), ctypes.byref(outro))
         area = desktop._info(monitor).trabalho
-        largura = min(round(LARGURA * dpi.value / 96), area.right - area.left)
-        altura = round(ALTURA * dpi.value / 96)
+        estilo = self.estilo()
+        largura = min(round((estilo["largura"] + MARGEM * 2) * dpi.value / 96), area.right - area.left)
+        altura = min(round(altura_para(estilo) * dpi.value / 96), area.bottom - area.top)
         x = (area.left + area.right - largura) // 2
-        y = area.top + (area.bottom - area.top - altura) // 4
+        parte = {"alto": 0.25, "centro": 0.5, "baixo": 0.8}[estilo["posicao"]]
+        y = area.top + round((area.bottom - area.top - altura) * parte)
         self.busca.atualizar()
+        if self.visivel():  # reabrir não pode fotografar a própria janela
+            self._na_janela(self.janela.native.Hide)
+        fundo = self._fundo(x, y, largura, altura)
+        self.janela.evaluate_js(f"preparar({json.dumps(estilo)}, {json.dumps(fundo)}, {json.dumps(midia.BASE)})")
 
         def abrir():
             desktop.u.SetWindowPos(self.hwnd, w.HWND(-1), x, y, largura, altura, 0x0010)
@@ -128,8 +201,10 @@ class Lancador:
         self._na_janela(abrir)
         self.janela.evaluate_js("abrir()")
 
+
     def esconder(self, devolver_foco=True):
         anterior = self.anterior
         self._na_janela(self.janela.native.Hide)
+        self.janela.evaluate_js("window.limpar && limpar()")  # não guarda a foto da tela
         if devolver_foco and anterior:
             _u.SetForegroundWindow(anterior)

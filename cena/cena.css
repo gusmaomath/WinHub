@@ -1,0 +1,31 @@
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-select:none;font-family:"Segoe UI",sans-serif}
+#fundo,#tom,#camadas,#elementos{position:absolute;inset:0;overflow:hidden}
+#fundo>*{width:100%;height:100%;display:block;border:0}
+#tom,#camadas,#elementos{pointer-events:none}
+.el{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;text-align:center;line-height:1.15;box-sizing:border-box}
+.el.moldura-w{position:absolute}
+.el.sombra{text-shadow:0 .04em .18em rgba(0,0,0,.75)}
+.el img{display:block;pointer-events:none}
+.el .menor{font-size:.3em;opacity:.85}
+.el .hora{font-variant-numeric:tabular-nums}
+.musica{display:flex;gap:.8em;align-items:center;text-align:left}
+.musica img{width:3.4em;height:3.4em;object-fit:cover;border-radius:.3em}
+.editando .el{pointer-events:auto;cursor:move;outline:2px dashed transparent}
+.editando .el:hover{outline-color:rgba(255,255,255,.5)}
+.editando .el{outline-width:calc(2px * var(--inverso,1))}
+.editando .el.marcado{outline:calc(2px * var(--inverso,1)) solid #00a799}
+.editando #elementos,.editando #camadas{pointer-events:none}
+.editando #camadas .el{pointer-events:none}
+.editando.camadas #camadas .el{pointer-events:auto}
+.editando.camadas #fundo{cursor:default}
+.alca{position:absolute;right:calc(-7px * var(--inverso,1));bottom:calc(-7px * var(--inverso,1));width:calc(14px * var(--inverso,1));height:calc(14px * var(--inverso,1));box-sizing:border-box;border-radius:50%;background:#00a799;border:calc(2px * var(--inverso,1)) solid #fff;cursor:nwse-resize}
+.editando #fundo{cursor:grab}
+.editando #fundo>*{pointer-events:none}
+.guia{position:absolute;display:none;background:#ff5fa2;pointer-events:none}
+#guia_v{top:0;bottom:0;left:50%;width:calc(1px * var(--inverso,1))}
+#guia_h{left:0;right:0;top:50%;height:calc(1px * var(--inverso,1))}
+.partes{display:flex;flex-direction:column;align-items:center}
+.partes.esquerda{align-items:flex-start;text-align:left}
+.partes.direita{align-items:flex-end;text-align:right}
+.efeitos{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+html.aovivo,html.aovivo body{background:transparent}

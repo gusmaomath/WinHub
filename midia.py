@@ -1,41 +1,44 @@
-"""Servidor local só de leitura: entrega o papel de parede escolhido a cada monitor.
+"""Servidor local, só de leitura: cena dos monitores, arquivos da biblioteca, fontes e dados dos widgets.
 
-Fica separado da tela de ajustes: um papel de parede "web" é código de terceiros
-e aqui não há nenhuma função do programa para ele chamar.
+Páginas "web" (código de terceiros) são servidas por outro nome de host e outra chave. Para o navegador
+é outra origem: elas não conseguem ler a cena, a biblioteca nem os dados.
 """
 import json
 import mimetypes
+import os
 import re
 import secrets
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-PORTA = 8761  # também serve de trava de instância única
-CHAVE = secrets.token_urlsafe(12)
-_escolhas = {}  # número da tela -> {"tipo", "arquivo"}
+PORTA = int(os.environ.get("WINHUB_PORTA") or 8761)  # também serve de trava de instância única
+CHAVE = secrets.token_urlsafe(16)
+CHAVE_WEB = secrets.token_urlsafe(16)
+RECURSOS = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+BASE = f"http://127.0.0.1:{PORTA}/{CHAVE}"
 
-PAGINA = """<!doctype html><meta charset="utf-8">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}
-video,img{width:100%;height:100%;object-fit:cover;display:block}</style>
-<body><script>
-const d=__DADOS__;
-const e=document.createElement(d.tipo==="video"?"video":"img");
-if(d.tipo==="video"){e.autoplay=e.loop=e.muted=e.playsInline=true}
-e.src="arquivo";document.body.append(e);
-window.pausar=p=>{if(d.tipo==="video")p?e.pause():e.play()};
-</script>"""
+mimetypes.add_type("font/ttf", ".ttf")
+mimetypes.add_type("font/otf", ".otf")
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("text/javascript", ".js")
 
-
-def publicar(tela, tipo, arquivo):
-    _escolhas[str(tela)] = {"tipo": tipo, "arquivo": Path(arquivo)}
+_arquivos = {}  # nome público -> caminho
+_paginas = {}  # id -> arquivo inicial da página web
+fornecer = {"dados": lambda querem: {}, "cena": lambda tela: {}, "fontes": Path(".")}
 
 
-def endereco(tela):
-    item = _escolhas[str(tela)]
-    nome = item["arquivo"].name if item["tipo"] == "web" else "pagina"
-    return f"http://127.0.0.1:{PORTA}/{CHAVE}/{tela}/{quote(nome)}"
+def publicar(ident, caminho):
+    """Devolve o endereço de um arquivo da biblioteca (ou de uma página web)."""
+    caminho = Path(caminho)
+    if caminho.suffix.lower() in (".html", ".htm"):
+        _paginas[ident] = caminho
+        return f"http://localhost:{PORTA}/{CHAVE_WEB}/{ident}/{quote(caminho.name)}"
+    nome = ident + caminho.suffix.lower()
+    _arquivos[nome] = caminho
+    return f"{BASE}/lib/{quote(nome)}"
 
 
 class Pedido(BaseHTTPRequestHandler):
@@ -43,30 +46,44 @@ class Pedido(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        partes = unquote(urlsplit(self.path).path).split("/", 3)
-        if (self.headers.get("Host") != f"127.0.0.1:{PORTA}" or len(partes) != 4
-                or partes[1] != CHAVE or partes[2] not in _escolhas):
+        url = urlsplit(self.path)
+        partes = unquote(url.path).split("/", 3)
+        if len(partes) < 3:
             return self.send_error(404)
-        item, nome = _escolhas[partes[2]], partes[3]
-        if item["tipo"] != "web":
-            if nome == "pagina":
-                texto = PAGINA.replace("__DADOS__", json.dumps({"tipo": item["tipo"]}))
-                return self._bytes(texto.encode(), "text/html; charset=utf-8")
-            return self._arquivo(item["arquivo"]) if nome == "arquivo" else self.send_error(404)
-        raiz = item["arquivo"].parent.resolve()
-        alvo = (raiz / nome).resolve()
-        if not alvo.is_relative_to(raiz) or not alvo.is_file():
+        host, chave, resto = self.headers.get("Host"), partes[1], partes[2]
+        nome = partes[3] if len(partes) == 4 else ""
+        if host == f"localhost:{PORTA}" and chave == CHAVE_WEB and resto in _paginas:
+            raiz = _paginas[resto].parent.resolve()
+            alvo = (raiz / nome).resolve()
+            if alvo.is_relative_to(raiz) and alvo.is_file():
+                return self._arquivo(alvo)
+        if host != f"127.0.0.1:{PORTA}" or chave != CHAVE:
             return self.send_error(404)
-        self._arquivo(alvo)
+        if resto == "dados":
+            return self._json(fornecer["dados"](set(url.query.split(","))))
+        if resto == "cena.json":
+            return self._json(fornecer["cena"](url.query))
+        if resto == "cena" and nome in ("cena.html", "cena.js", "cena.css", "vidro.js", "animados.js", "relogio.js", "efeitos.js", "molduras.js", "molduras.css", "paineis.js", "paineis.css"):
+            return self._arquivo(RECURSOS / "cena" / nome)
+        if resto == "lib" and nome in _arquivos:
+            return self._arquivo(_arquivos[nome])
+        if resto == "fontes" and nome == Path(nome).name:
+            propria = fornecer["fontes"] / nome  # a importada pela pessoa vale sobre a que veio junto
+            return self._arquivo(propria if propria.is_file() else RECURSOS / "fontes" / nome, qualquer_origem=True)
+        if resto == "busca" and nome in ("lancador.html", "vidro.js"):
+            return self._arquivo(RECURSOS / ("lancador.html" if nome == "lancador.html" else "cena/vidro.js"))
+        self.send_error(404)
 
-    def _bytes(self, dados, tipo):
+    def _json(self, dados):
+        texto = json.dumps(dados).encode()
         self.send_response(200)
-        self.send_header("Content-Type", tipo)
-        self.send_header("Content-Length", str(len(dados)))
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(texto)))
         self.end_headers()
-        self.wfile.write(dados)
+        self.wfile.write(texto)
 
-    def _arquivo(self, caminho):
+    def _arquivo(self, caminho, qualquer_origem=False):
         try:
             total = caminho.stat().st_size
         except OSError:
@@ -85,6 +102,9 @@ class Pedido(BaseHTTPRequestHandler):
         self.send_header("Content-Type", mimetypes.guess_type(caminho.name)[0] or "application/octet-stream")
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(fim - inicio + 1))
+        self.send_header("Referrer-Policy", "no-referrer")  # a chave não vaza para páginas de terceiros
+        if qualquer_origem:
+            self.send_header("Access-Control-Allow-Origin", "*")
         if faixa:
             self.send_header("Content-Range", f"bytes {inicio}-{fim}/{total}")
         self.end_headers()

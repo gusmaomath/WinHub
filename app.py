@@ -1,6 +1,7 @@
-"""WinHub: ícone perto do relógio, janela de ajustes e os módulos."""
+"""WinHub: ícone perto do relógio, janela do programa e os módulos."""
 import ctypes
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -14,114 +15,35 @@ desktop.preparar_dpi()
 import pystray
 import webview
 from PIL import Image, ImageDraw
+from webview.dom import DOMEventHandler
 
-import atalho
 import atualizacao
-import biblioteca
+import barra
 import config
 import lancador
 import midia
 import papel
 import sistema
+import tema
 import widgets
+from api import Api
 
 RECURSOS = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 
 
-class Api:
-    """Funções que só a janela de ajustes enxerga."""
-
-    def __init__(self, cfg, modulo, busca=None):
-        self._cfg, self._papel, self._lancador = cfg, modulo, busca
-        self._janela = None
-        self._atualizar = None
-        self._widgets = None
-
-    def widget(self, nome, ligado):
-        if nome not in widgets.TIPOS:
-            raise ValueError("widget desconhecido")
-        self._cfg.dados["widgets"][nome]["ligado"] = bool(ligado)
-        self._cfg.salvar()
-        if self._widgets:
-            self._widgets.aplicar()
-        return self.estado()
-
-    def travar_widgets(self, travado):
-        self._cfg.dados["travar_widgets"] = bool(travado)
-        self._cfg.salvar()
-        return self.estado()
-
-    def estado(self):
-        itens, cenas = biblioteca.listar()
-        escolhas = self._cfg.dados["papel"]
-        telas = [{**m, "arquivo": Path(escolhas[m["id"]]).name if escolhas.get(m["id"]) else ""}
-                 for m in desktop.monitores()]
-        return {"telas": telas, "pausar": self._cfg.dados["pausar"], "biblioteca": itens, "cenas": cenas,
-                "atalho": self._cfg.dados["atalho"], "atalhos": {k: v[2] for k, v in atalho.OPCOES.items()},
-                "atalho_erro": self._lancador.atalho.erro if self._lancador else "",
-                "versao": atualizacao.versao()[0], "autoatualizar": self._cfg.dados["autoatualizar"],
-                "inicia": sistema.inicia_com_windows(), "travar_widgets": self._cfg.dados["travar_widgets"],
-                "widgets": [{"nome": n, "titulo": t[0], "ligado": self._cfg.dados["widgets"][n]["ligado"]}
-                            for n, t in widgets.TIPOS.items()]}
-
-    def definir(self, monitor, arquivo):
-        if arquivo and not papel.tipo_de(arquivo):
-            raise ValueError("formato não aceito")
-        if arquivo:
-            self._cfg.dados["papel"][monitor] = arquivo
-        else:
-            self._cfg.dados["papel"].pop(monitor, None)
-        self._cfg.salvar()
-        self._papel.aplicar()
-        return self.estado()
-
-    def escolher(self, monitor):
-        extensoes = ";".join("*" + e for e in sorted(papel.VIDEOS | papel.IMAGENS | papel.PAGINAS))
-        escolha = self._janela.create_file_dialog(webview.FileDialog.OPEN,
-                                                  file_types=(f"Papel de parede ({extensoes})",))
-        return self.definir(monitor, escolha[0]) if escolha else self.estado()
-
-    def trocar_atalho(self, nome):
-        if nome not in atalho.OPCOES:
-            raise ValueError("atalho desconhecido")
-        self._cfg.dados["atalho"] = nome
-        self._cfg.salvar()
-        if self._lancador:
-            self._lancador.trocar_atalho(nome)
-        return self.estado()
-
-    def pausar(self, ligado):
-        self._cfg.dados["pausar"] = bool(ligado)
-        self._cfg.salvar()
-        return self.estado()
-
-    def autoatualizar(self, ligado):
-        self._cfg.dados["autoatualizar"] = bool(ligado)
-        self._cfg.salvar()
-        return self.estado()
-
-    def iniciar_com_windows(self, ligado):
-        sistema.definir_inicio(bool(ligado))
-        return self.estado()
-
-    def procurar_atualizacao(self):
-        """Botão da tela: instala já, se houver versão nova."""
-        s = atualizacao.situacao(agora=True)
-        if not s["consultou"]:
-            raise ValueError("não consegui falar com o GitHub")
-        if not s["nova"]:
-            return "Você já está na versão mais nova."
-        if not sistema.INSTALADO:
-            return f"Há a versão {s['nova']}."
-        self._atualizar(atualizacao.baixar())
-        return f"Instalando a versão {s['nova']}…"
+def porta_livre():
+    """O pywebview usaria sempre a 42001, que outro programa pode estar ocupando."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 def figura():
     img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     for x, y in ((6, 6), (35, 6), (6, 35), (35, 35)):
-        d.rounded_rectangle([x, y, x + 23, y + 23], radius=6, fill=(110, 139, 255, 255))
+        cor = (255, 91, 53, 255) if (x, y) == (35, 35) else (0, 167, 153, 255)
+        d.rounded_rectangle([x, y, x + 23, y + 23], radius=6, fill=cor)
     return img
 
 
@@ -152,11 +74,24 @@ def vigiar(cfg, saindo, visivel, atualizar, icone):
             print(f"atualização: {erro}", flush=True)
 
 
+def aceitar_arrastados(janela, api):
+    """Arquivos soltos na janela entram na biblioteca (só o pywebview sabe o caminho completo)."""
+    def soltar(evento):
+        caminhos = [a.get("pywebviewFullPath") for a in evento.get("dataTransfer", {}).get("files", [])]
+        caminhos = [c for c in caminhos if c]
+        if caminhos:
+            r = api._importar(caminhos)
+            janela.evaluate_js(f"window.importados && importados({len(r['novos'])}, {len(r['recusados'])})")
+
+    janela.dom.document.events.dragover += DOMEventHandler(lambda _: None, True, False, debounce=200)
+    janela.dom.document.events.drop += DOMEventHandler(soltar, True, False)
+
+
 def main():
     if "--remover" in sys.argv:
         return sistema.remover()
     if getattr(sys, "frozen", False):  # sem console: os registros vão para um arquivo
-        config.DADOS.mkdir(exist_ok=True)
+        config.DADOS.mkdir(parents=True, exist_ok=True)
         sys.stdout = sys.stderr = open(config.DADOS / "winhub.log", "w", encoding="utf-8", buffering=1)
     try:
         midia.iniciar()
@@ -164,41 +99,49 @@ def main():
         ctypes.windll.user32.MessageBoxW(None, "O WinHub já está aberto (veja o ícone perto do relógio).",
                                          "WinHub", 0x40)
         return
-    cfg = config.Config()
+    cfg = config.Config(desktop.monitores())
     modulo = papel.Papel(cfg)
-    api = Api(cfg, modulo)
+    cartao = widgets.Widgets(cfg)
+    faixa = barra.Barra(cfg)
+    api = Api(cfg, modulo, cartao, modulo_barra=faixa)
     escondida = "--bandeja" in sys.argv
-    janela = webview.create_window("WinHub", str(RECURSOS / "ajustes.html"), js_api=api, width=1000, height=700,
-                                   hidden=escondida, background_color="#0f1115")
+    janela = webview.create_window("WinHub", str(RECURSOS / "ui" / "app.html"), js_api=api, width=1320, height=840,
+                                   min_size=(980, 640), hidden=escondida, background_color=tema.FUNDO[tema.escuro(cfg.dados["tema"])])
     api._janela = janela
-    try:  # criado depois: a janela de ajustes continua sendo a principal
+    try:  # criado depois: a janela do programa continua sendo a principal
         lanc = lancador.Lancador(cfg)
     except Exception as erro:  # um módulo com defeito não impede os outros
         print(f"lançador: {erro}", flush=True)
         lanc = None
     api._lancador = lanc
-    cartoes = api._widgets = widgets.Widgets(cfg)
     saindo = threading.Event()
     visivel = threading.Event()
     if not escondida:
         visivel.set()
+
+    def na_janela(codigo):
+        # fora da linha da interface, para não travar o fechamento
+        threading.Thread(target=janela.evaluate_js, args=(codigo,), daemon=True).start()
 
     def ao_fechar():
         if saindo.is_set():
             return True
         visivel.clear()
         janela.hide()  # o papel de parede continua
+        na_janela("window.dormir && dormir()")
         return False
 
     def abrir(*_):
         visivel.set()
         janela.show()
         janela.restore()
+        na_janela("window.acordar && acordar()")
 
     def sair(*_):
         saindo.set()
         modulo.parar()
-        cartoes.parar()
+        cartao.parar()
+        faixa.parar()  # a barra volta a ser como era
         if lanc:
             lanc.parar()
         icone.stop()
@@ -212,20 +155,24 @@ def main():
 
     api._atualizar = atualizar
     janela.events.closing += ao_fechar
+    janela.events.shown += lambda: tema.barra_de_titulo(janela, cfg.dados["tema"])
+    janela.events.loaded += lambda: tema.barra_de_titulo(janela, cfg.dados["tema"])
+    janela.events.loaded += lambda: aceitar_arrastados(janela, api)
+    janela.events.loaded += lambda: visivel.is_set() or na_janela("window.dormir && dormir()")
     icone = pystray.Icon("winhub", figura(), "WinHub", pystray.Menu(
         pystray.MenuItem("Abrir", abrir, default=True), pystray.MenuItem("Sair", sair)))
     icone.run_detached()
     threading.Thread(target=vigiar, args=(cfg, saindo, visivel, atualizar, icone), daemon=True).start()
 
     def ligar():
-        for nome, parte in (("papel", modulo), ("lançador", lanc), ("widgets", cartoes)):
+        for nome, parte in (("papel", modulo), ("lançador", lanc), ("mídia", cartao), ("barra", faixa)):
             try:
                 if parte:
                     parte.iniciar()
             except Exception as erro:  # o programa abre mesmo se um módulo falhar
                 print(f"{nome}: {erro}", flush=True)
 
-    webview.start(ligar, private_mode=False, storage_path=str(config.DADOS / "janela"))
+    webview.start(ligar, private_mode=False, http_port=porta_livre(), storage_path=str(config.DADOS / "janela"))
     icone.stop()
 
 

@@ -81,6 +81,38 @@ def _programas():
     return [(simples(a["Name"]), a["Name"], a["AppID"]) for a in json.loads(saida.decode("utf-8-sig"))]
 
 
+# páginas das Configurações do Windows: (nome, endereço, outras palavras)
+AJUSTES_DO_WINDOWS = (
+    ("Tela e monitores", "ms-settings:display", "resolucao brilho escala"), ("Som", "ms-settings:sound", "volume audio"),
+    ("Bluetooth", "ms-settings:bluetooth", "fone dispositivos"), ("Rede e internet", "ms-settings:network", "wifi ethernet"),
+    ("Personalização", "ms-settings:personalization", "tema cores fundo"),
+    ("Barra de tarefas", "ms-settings:taskbar", "icones"), ("Aplicativos instalados", "ms-settings:appsfeatures", "desinstalar programas"),
+    ("Aplicativos de inicialização", "ms-settings:startupapps", "iniciar com o windows"),
+    ("Windows Update", "ms-settings:windowsupdate", "atualizacao"), ("Armazenamento", "ms-settings:storagesense", "disco espaco"),
+    ("Energia", "ms-settings:powersleep", "suspensao bateria"), ("Notificações", "ms-settings:notifications", "avisos"),
+    ("Mouse", "ms-settings:mousetouchpad", "ponteiro"), ("Data e hora", "ms-settings:dateandtime", "fuso relogio"))
+# (nome, comando, outras palavras, pede confirmação)
+COMANDOS = (
+    ("Bloquear o computador", ("rundll32.exe", "user32.dll,LockWorkStation"), "travar lock", False),
+    ("Suspender", ("rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"), "dormir sleep", True),
+    ("Sair da conta", ("shutdown.exe", "/l"), "logoff deslogar", True),
+    ("Reiniciar o computador", ("shutdown.exe", "/r", "/t", "0"), "restart reboot", True),
+    ("Desligar o computador", ("shutdown.exe", "/s", "/t", "0"), "shutdown", True))
+
+
+def _do_windows(termo):
+    """Comandos e ajustes cujo nome ou apelido começa com o que foi digitado."""
+    if len(termo) < 3:
+        return []
+    def serve(nome, outras):
+        return any(p.startswith(termo) for p in [simples(nome), *simples(nome).split(), *outras.split()])
+    achados = [{"tipo": "sistema", "nome": n, "detalhe": "comando do Windows", "alvo": c, "confirmar": conf}
+               for n, c, outras, conf in COMANDOS if serve(n, outras)]
+    achados += [{"tipo": "ajuste", "nome": n, "detalhe": "Configurações do Windows", "alvo": a}
+                for n, a, outras in AJUSTES_DO_WINDOWS if serve(n, outras)]
+    return achados[:4]
+
+
 class Busca:
     def __init__(self):
         self.programas, self.arquivos = [], []
@@ -126,6 +158,7 @@ class Busca:
         progs = sorted((x for x in progs if x[0]),
                        key=lambda x: (-x[0] - min(self.uso.get(x[1][2], 0), 15), len(x[1][1])))
         lista += [self._programa(p) for _, p in progs[:6]]
+        lista += _do_windows(termo)
         if len(termo) > 1:
             arqs = [(pontos(termo, a[0]), a) for a in self.arquivos]
             arqs = sorted((x for x in arqs if x[0]),
@@ -144,8 +177,8 @@ class Busca:
 
     def _guardar(self, lista):
         self.achados = {str(n): item for n, item in enumerate(lista)}
-        return [{"chave": c, "tipo": i["tipo"], "nome": i["nome"], "detalhe": i["detalhe"]}
-                for c, i in self.achados.items()]
+        return [{"chave": c, "tipo": i["tipo"], "nome": i["nome"], "detalhe": i["detalhe"],
+                 "confirmar": bool(i.get("confirmar"))} for c, i in self.achados.items()]
 
     def caminho_do_icone(self, chave):
         item = self.achados.get(chave)
@@ -160,6 +193,12 @@ class Busca:
         tipo, alvo = item["tipo"], item["alvo"]
         if tipo == "conta":
             subprocess.run(["clip"], input=alvo.encode("ascii"), creationflags=SEM_JANELA, check=True)
+            return
+        if tipo == "sistema":
+            subprocess.Popen(list(alvo), creationflags=SEM_JANELA)
+            return
+        if tipo == "ajuste":
+            os.startfile(alvo)
             return
         if tipo == "programa":
             subprocess.Popen(["explorer.exe", "shell:AppsFolder\\" + alvo])

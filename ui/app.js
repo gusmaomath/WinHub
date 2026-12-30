@@ -1,0 +1,1137 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const NOMES = {relogio: "Relógio", sistema: "Computador", clima: "Temperatura", mercado: "Mercado", texto: "Texto", imagem: "Imagem", midia: "Mídia"};
+const ICONES = {relogio: "12:00", clima: "23°", sistema: "▮▮▯", mercado: "▲▼", midia: "♫", texto: "Aa", imagem: "▣"};
+let S = null, monitor = null, selecionado = null, editando = null, historico = [];
+const quadros = new Map();  // id do monitor -> {caixa, iframe, pronto}
+let edQuadro = null, edMarcado = null, temporizador = null, edTemporizador = null;
+
+// ---------- utilidades ----------
+
+function el(tag, props = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "classe") e.className = v;
+    else if (k in e) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...filhos.filter(f => f !== null && f !== undefined && f !== false));
+  return e;
+}
+function avisar(texto) {
+  $("aviso").textContent = texto;
+  $("aviso").classList.add("visivel");
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => $("aviso").classList.remove("visivel"), 3200);
+}
+async function chamar(nome, ...args) {
+  try { return await pywebview.api[nome](...args); }
+  catch (e) { avisar(e.message || String(e)); throw e; }
+}
+const copia = v => JSON.parse(JSON.stringify(v));
+const novoId = () => Math.random().toString(16).slice(2, 12);
+const item = id => S.biblioteca.find(i => i.id === id);
+
+function campo(rotulo, controle) { return el("div", {classe: "campo"}, el("span", {textContent: rotulo}), controle); }
+function faixa(rotulo, valor, min, max, passo, aoMudar) {
+  const i = el("input", {type: "range", min, max, step: passo});
+  i.value = valor;
+  i.oninput = () => aoMudar(+i.value);
+  return campo(rotulo, i);
+}
+function marca(rotulo, valor, aoMudar) {
+  const i = el("input", {type: "checkbox", checked: !!valor});
+  i.onchange = () => aoMudar(i.checked);
+  return campo(rotulo, i);
+}
+function escolha(rotulo, opcoes, valor, aoMudar) {
+  if (opcoes.length >= 2 && opcoes.length <= 3 && opcoes.reduce((n, o) => n + String(o[1]).length, 0) <= 26) {
+    const grupo = el("div", {classe: "segmentos"}, ...opcoes.map(([v, t]) => el("button", {textContent: t,
+      classe: String(v) === String(valor ?? "") ? "ativo" : "", onclick: ev => {
+        grupo.querySelectorAll("button").forEach(b => b.classList.toggle("ativo", b === ev.currentTarget));
+        aoMudar(String(v));
+      }})));
+    return campo(rotulo, grupo);
+  }
+  const s = el("select", {}, ...opcoes.map(([v, t]) => new Option(t, v)));
+  s.value = valor ?? "";
+  s.onchange = () => aoMudar(s.value);
+  return campo(rotulo, s);
+}
+function botao(texto, acao, classe = "") { return el("button", {textContent: texto, classe, onclick: acao}); }
+
+// ---------- cena ----------
+
+function fundoDe(i) { return i && i.existe ? {tipo: i.tipo, url: i.url, ajustes: i.ajustes, camadas: i.camadas} : null; }
+
+function cenaDe(m) {
+  const t = S.telas[m.id];
+  let fundo = fundoDe(item(t.fundo));
+  if (!fundo && S.fundo_windows[m.id]) fundo = {tipo: "imagem", url: S.fundo_windows[m.id], ajustes: {}, camadas: []};
+  const elementos = copia(t.elementos);
+  if (S.midia.ligado && (S.midia.monitor || S.monitores[0].id) === m.id) {
+    const w = 340 * m.escala, h = 120 * m.escala;
+    const x = S.midia.x ?? m.largura - w - 24 * m.escala, y = S.midia.y ?? m.altura - h - 80 * m.escala;
+    elementos.push({id: "midia", tipo: "midia", x: (x + w / 2) / m.largura * 100, y: (y + h / 2) / m.altura * 100,
+      tamanho: 14 * m.escala / Math.min(m.largura, m.altura) * 100, cartao: true, cor: "#ffffff"});
+  }
+  if (fundo && fundo.tipo === "aovivo")  // na prévia, a imagem de capa do papel faz o papel de fundo
+    fundo = S.we_previas[m.id] ? {tipo: "imagem", url: S.we_previas[m.id], ajustes: {}, camadas: []} : null;
+  return {encaixe: t.encaixe, zoom: t.zoom, px: t.px, py: t.py, fundo, elementos, efeitos: copia(t.efeitos || [])};
+}
+
+function ajustarQuadro(iframe, m, largura) {
+  const w = m.largura / m.escala, h = m.altura / m.escala, k = largura / w;
+  Object.assign(iframe.style, {width: w + "px", height: h + "px", transformOrigin: "0 0", transform: `scale(${k})`});
+  return 1 / k;
+}
+
+function enviar(quadro, cena, marcado) {
+  cena.inverso = quadro.inverso || 1;
+  if (quadro.pronto) quadro.iframe.contentWindow.postMessage({tipo: "cena", cena, marcado}, "*");
+}
+function atualizarPrevias() {
+  for (const m of S.monitores) {
+    const q = quadros.get(m.id);
+    if (!q) continue;
+    enviar(q, cenaDe(m), monitor === m.id ? selecionado : null);
+    q.caixa.classList.toggle("ativo", monitor === m.id);
+  }
+}
+
+// ---------- aba Telas ----------
+
+function montarPalco() {
+  const palco = $("palco"), ms = S.monitores;
+  const assinatura = ms.map(m => [m.id, m.x, m.y, m.largura, m.altura].join()).join("|");
+  if (palco.dataset.assinatura !== assinatura) {
+    palco.dataset.assinatura = assinatura;
+    palco.replaceChildren();
+    quadros.clear();
+    ms.forEach((m, n) => {
+      const iframe = el("iframe", {src: S.cena_url});
+      const rotulo = el("label", {textContent: `Monitor ${n + 1}${m.principal ? " · principal" : ""} · ${m.largura}×${m.altura}`});
+      rotulo.onclick = () => { monitor = m.id; selecionado = null; desenharPainel(); atualizarPrevias(); };
+      const caixa = el("div", {classe: "monitor"}, iframe, rotulo);
+      palco.append(caixa);
+      quadros.set(m.id, {caixa, iframe, pronto: false});
+    });
+  }
+  encaixarPalco();
+}
+
+function encaixarPalco() {
+  const palco = $("palco"), ms = S.monitores;
+  if (!palco.clientWidth) return;
+  const x0 = Math.min(...ms.map(m => m.x)), y0 = Math.min(...ms.map(m => m.y));
+  const larg = Math.max(...ms.map(m => m.x + m.largura)) - x0, alt = Math.max(...ms.map(m => m.y + m.altura)) - y0;
+  const k = Math.min((palco.clientWidth - 70) / larg, (palco.clientHeight - 90) / alt);
+  const ox = (palco.clientWidth - larg * k) / 2, oy = (palco.clientHeight - alt * k) / 2 - 8;
+  for (const m of ms) {
+    const q = quadros.get(m.id), s = q.caixa.style;
+    const largura = m.largura * k - 14, altura = largura * m.altura / m.largura;
+    q.inverso = ajustarQuadro(q.iframe, m, largura);
+    s.left = ox + (m.x - x0) * k + 2 + "px";
+    s.top = oy + (m.y - y0) * k + 2 + "px";
+    s.width = largura + "px";
+    s.height = altura + "px";
+  }
+}
+
+function lembrar() {
+  historico.push(copia(S.telas));
+  if (historico.length > 50) historico.shift();
+  $("desfazer").disabled = false;
+}
+function guardar(id = monitor, espera = 250) {
+  clearTimeout(temporizador);
+  const salvar = () => chamar("salvar_tela", id, S.telas[id]);
+  if (!espera) return salvar();
+  temporizador = setTimeout(salvar, espera);
+}
+function mudarTela(funcao, redesenhar = true) {
+  lembrar();
+  funcao(S.telas[monitor]);
+  atualizarPrevias();
+  if (redesenhar) desenharPainel();
+  guardar();
+}
+async function desfazer() {
+  const anterior = historico.pop();
+  if (!anterior) return;
+  clearTimeout(temporizador);
+  S.telas = anterior;
+  for (const id of Object.keys(anterior)) await chamar("salvar_tela", id, anterior[id]);
+  selecionado = null;
+  $("desfazer").disabled = !historico.length;
+  desenharPainel();
+  atualizarPrevias();
+}
+
+const fonteIncluida = nome => "arquivo:" + nome + ".ttf";
+function modelos() {
+  const anurati = S.fontes_importadas.find(f => /anurati/i.test(f));
+  const parte = (tipo, formato, tamanho, extra = {}) => ({tipo, ligado: true, formato, tamanho, fonte: "", cor: "",
+    espaco: 0, peso: 400, caixa: "normal", antes: "", depois: "", acentos: true, ...extra});
+  const q = fonteIncluida("Quicksand");
+  return [
+    ["Mond", {fonte: q, idioma: "en-US", entre: .5, tamanho: 9, partes: [
+      parte("dia", "longo", 1, {fonte: anurati ? "arquivo:" + anurati : fonteIncluida("Michroma"), caixa: "alta", espaco: .45, acentos: false}),
+      parte("data", "ponto", .34, {caixa: "alta", depois: ".", espaco: .08, peso: 500}),
+      parte("hora", "24", .3, {antes: "- ", depois: " -", espaco: .08, peso: 500})]}],
+    ["Clássico", {fonte: fonteIncluida("Montserrat"), idioma: "pt-BR", entre: .1, tamanho: 9, partes: [
+      parte("hora", "24", 1, {peso: 200}), parte("data", "longa", .22)]}],
+    ["Grande", {fonte: fonteIncluida("BebasNeue"), idioma: "pt-BR", entre: 0, tamanho: 12, partes: [
+      parte("dia", "longo", .35, {caixa: "alta", espaco: .35}), parte("hora", "24", 1.6)]}],
+    ["Digital", {fonte: fonteIncluida("ShareTechMono"), idioma: "pt-BR", entre: .3, tamanho: 8, partes: [
+      parte("hora", "24s", 1), parte("data", "numerica", .28, {espaco: .2})]}],
+    ["Elegante", {fonte: fonteIncluida("PoiretOne"), idioma: "pt-BR", entre: .2, tamanho: 9, partes: [
+      parte("dia", "simples", .55, {fonte: fonteIncluida("Pacifico")}), parte("hora", "24", 1),
+      parte("data", "extenso", .22, {fonte: fonteIncluida("JuliusSansOne"), caixa: "alta", espaco: .3})]}],
+    ["Futurista", {fonte: fonteIncluida("Orbitron"), idioma: "pt-BR", entre: .3, tamanho: 9, partes: [
+      parte("hora", "24", 1, {peso: 700}), parte("dia", "longo", .2, {caixa: "alta", espaco: .7})]}],
+  ];
+}
+
+function novoElemento(tipo, extra = {}) {
+  return {id: novoId(), tipo, x: 50, y: {relogio: 24, sistema: 70, clima: 46, mercado: 60, texto: 55, imagem: 50}[tipo] || 50,
+    tamanho: {relogio: 9, sistema: 1.8, clima: 5, mercado: 1.8, texto: 4, imagem: 20}[tipo], fonte: "Segoe UI", cor: "#ffffff",
+    opacidade: 1, cartao: false, sombra: true,
+    ...(tipo === "relogio" ? copia(modelos()[1][1]) : {}),
+    ...(tipo === "sistema" ? {itens: ["cpu", "memoria", "gpu", "gpu_temp"], estilo: "linhas"} : {}),
+    ...(tipo === "mercado" ? {ativos: ["dolar", "euro", "btc", "ibov", "selic"], estilo: "lista"} : {}), ...extra};
+}
+async function adicionar(tipo) {
+  let extra = {};
+  if (tipo === "midia") {
+    S = await chamar("ligar_midia", true, monitor);
+    selecionado = "midia";
+    return desenharTudo();
+  }
+  if (tipo === "imagem") {
+    const i = await chamar("escolher_imagem");
+    if (!i) return;
+    extra = {arquivo: i.arquivo, url: i.url};
+  }
+  const e = novoElemento(tipo, extra);
+  selecionado = e.id;
+  mudarTela(t => t.elementos.push(e));
+}
+
+const nomeDaFonte = f => f.replace(/\.\w+$/, "").replace(/([a-z])([A-Z])/g, "$1 $2");
+function seletorDeFonte(valor, aoMudar, rotulo = "Fonte", herdar = false) {
+  const s = el("select");
+  if (herdar) s.append(new Option("A mesma do widget", ""));
+  const grupo = (titulo, lista) => lista.length && s.append(el("optgroup", {label: titulo},
+    ...lista.map(f => new Option(nomeDaFonte(f), "arquivo:" + f))));
+  grupo("Importadas", S.fontes_importadas);
+  grupo("Vêm com o WinHub", S.fontes_incluidas.filter(f => !S.fontes_importadas.includes(f)));
+  s.append(el("optgroup", {label: "Do Windows"}, ...S.fontes.map(f => new Option(f, f))));
+  s.value = valor || "";
+  s.onchange = () => aoMudar(s.value);
+  return campo(rotulo, s);
+}
+
+const abertas = new Set(["Modelos", "Desenho", "Aparência", "Fonte e cor"]);
+function secao(titulo, ...partes) {
+  const d = el("details", {open: abertas.has(titulo)}, el("summary", {textContent: titulo}), ...partes);
+  d.ontoggle = () => d.open ? abertas.add(titulo) : abertas.delete(titulo);
+  return d;
+}
+function seletorDeCor(rotulo, valor, aoMudar) {
+  const i = el("input", {type: "color", value: valor || "#ffffff"});
+  i.oninput = () => aoMudar(i.value);
+  return campo(rotulo, i);
+}
+
+function miniaturaRelogio(nome, modelo, aoClicar) {
+  const b = el("button", {onclick: aoClicar});
+  b.style.fontFamily = familiaNoPrograma(modelo.fonte);
+  const agora = new Date(2026, 11, 30, 14, 32, 5);
+  for (const p of modelo.partes) {
+    const d = el("div", {textContent: textoDaParte(p, modelo.idioma, agora)});
+    d.style.fontSize = Math.max(8, 17 * p.tamanho * (p.espaco > .3 ? .62 : 1)) + "px";
+    d.style.letterSpacing = Math.min(p.espaco, .3) + "em";
+    d.style.fontWeight = p.peso;
+    if (p.fonte) d.style.fontFamily = familiaNoPrograma(p.fonte);
+    b.append(d);
+  }
+  b.append(el("small", {textContent: nome}));
+  return b;
+}
+
+const FORMATOS = {
+  dia: [["longo", "quarta-feira"], ["simples", "quarta"], ["curto", "qua"]],
+  data: [["ponto", "30 dezembro, 2026"], ["extenso", "30 de dezembro"], ["longa", "30 de dezembro de 2026"],
+         ["media", "30 de dez."], ["numerica", "30/12/2026"], ["curta", "30/12"]],
+  hora: [["24", "14:32"], ["24s", "14:32:05"], ["12", "02:32 PM"], ["12s", "02:32:05 PM"]],
+};
+const PARTE = {dia: "Dia da semana", data: "Data", hora: "Hora"};
+
+function secoesDoRelogio(e, aplicar, redesenhar) {
+  const partes = copia(partesDe(e));
+  for (const tipo of ["dia", "data", "hora"]) if (!partes.some(p => p.tipo === tipo))
+    partes.push({tipo, ligado: false, formato: FORMATOS[tipo][0][0], tamanho: tipo === "hora" ? 1 : .3});
+  const salvar = () => aplicar("partes", copia(partes));
+  const blocos = partes.map((p, n) => {
+    const muda = (chave, valor) => { p[chave] = valor; salvar(); };
+    const liga = el("input", {type: "checkbox", checked: p.ligado !== false});
+    liga.onchange = () => { muda("ligado", liga.checked); redesenhar(); };
+    const mover = d => { const [x] = partes.splice(n, 1); partes.splice(n + d, 0, x); salvar(); redesenhar(); };
+    const topo = el("div", {classe: "parte-topo"}, liga, el("b", {textContent: PARTE[p.tipo]}),
+      el("button", {textContent: "↑", title: "Subir", disabled: !n, onclick: () => mover(-1)}),
+      el("button", {textContent: "↓", title: "Descer", disabled: n === partes.length - 1, onclick: () => mover(1)}));
+    const bloco = el("div", {classe: "parte"}, topo);
+    if (p.ligado === false) return bloco;
+    const texto = (rotulo, chave) => {
+      const i = el("input", {type: "text", value: p[chave] || "", maxLength: 20});
+      i.oninput = () => muda(chave, i.value);
+      return campo(rotulo, i);
+    };
+    bloco.append(escolha("Formato", FORMATOS[p.tipo], p.formato, v => muda("formato", v)),
+      secao("Estilo: " + PARTE[p.tipo],
+        seletorDeFonte(p.fonte, v => muda("fonte", v), "Fonte", true),
+        seletorDeCor("Cor", p.cor || e.cor, v => muda("cor", v)),
+        faixa("Tamanho", p.tamanho ?? 1, 0.1, 3, 0.02, v => muda("tamanho", v)),
+        faixa("Espaço entre letras", p.espaco || 0, -0.2, 1.5, 0.01, v => muda("espaco", v)),
+        faixa("Peso", p.peso || 400, 100, 900, 100, v => muda("peso", v)),
+        escolha("Letras", [["normal", "Normal"], ["alta", "MAIÚSCULAS"], ["baixa", "minúsculas"]], p.caixa || "normal", v => muda("caixa", v)),
+        marca("Com acentos", p.acentos !== false, v => muda("acentos", v)),
+        texto("Antes", "antes"), texto("Depois", "depois")));
+    return bloco;
+  });
+  return [
+    secao("Modelos", el("div", {classe: "modelos"}, ...modelos().map(([nome, m]) => miniaturaRelogio(nome, m, () => {
+      lembrar();
+      Object.assign(e, copia(m));
+      aplicar("idioma", e.idioma);
+      redesenhar();
+    })))),
+    secao("Dia, data e hora",
+      escolha("Idioma", [["pt-BR", "Português"], ["en-US", "Inglês"], ["es-ES", "Espanhol"], ["fr-FR", "Francês"]], e.idioma || "pt-BR", v => aplicar("idioma", v)),
+      escolha("Alinhar", [["centro", "Centro"], ["esquerda", "Esquerda"], ["direita", "Direita"]], e.alinhar || "centro", v => aplicar("alinhar", v)),
+      faixa("Espaço entre linhas", e.entre ?? .1, 0, 3, 0.05, v => aplicar("entre", v)),
+      ...blocos),
+  ];
+}
+
+const ITENS = [["cpu", "Processador"], ["memoria", "Memória"], ["gpu", "Placa de vídeo"], ["gpu_temp", "Temp. da placa"],
+  ["vram", "Memória da placa"], ["disco", "Disco C:"], ["rede", "Rede"], ["ligado", "Tempo ligado"], ["bateria", "Bateria"], ["lixeira", "Lixeira"]];
+function secaoDeDesenho(e, aplicar) {
+  const pc = e.tipo === "sistema";
+  const atual = pc ? (!e.estilo || e.estilo === "barra" ? "linhas" : e.estilo) : e.estilo || "lista";
+  return secao("Desenho", el("div", {classe: "ladrilhos largos"}, ...(pc ? Paineis.SISTEMA : Paineis.MERCADO).map(([v, nome]) =>
+    ladrilho(nome, atual === v, palco => {
+      const amostra = el("span", {classe: "amostra-painel"});
+      if (pc) Paineis.sistema({id: "ex" + v, estilo: v, itens: ["cpu", "memoria"], historia: HISTORIA_EXEMPLO}, amostra, DADOS_EXEMPLO);
+      else Paineis.mercado({estilo: v, ativos: ["dolar", "euro", "btc"]}, amostra, MERCADO_EXEMPLO);
+      palco.append(amostra);
+    }, () => aplicar("estilo", v)))));
+}
+
+function secoesDoComputador(e, aplicar) {
+  const itens = new Set(e.itens || ["cpu", "memoria", "gpu_temp"]);
+  return [secao("Itens", el("div", {classe: "marcas"}, ...ITENS.map(([v, t]) => {
+    const i = el("input", {type: "checkbox", checked: itens.has(v)});
+    i.onchange = () => {
+      i.checked ? itens.add(v) : itens.delete(v);
+      aplicar("itens", ITENS.map(x => x[0]).filter(x => itens.has(x)));
+    };
+    return el("label", {}, i, t);
+  })))];
+}
+
+function secoesDoMercado(e, aplicar, redesenhar) {
+  const ativos = e.ativos || [];
+  const nome = c => (S.mercado_opcoes.find(o => o[0] === c) || [c, c.replace("acao:", "")])[1];
+  const definir = lista => { aplicar("ativos", lista); redesenhar(); };
+  const incluir = c => {
+    if (ativos.includes(c)) return;
+    if (ativos.length >= 12) return avisar("Cabem até 12 ativos.");
+    definir([...ativos, c]);
+  };
+  const codigo = el("input", {type: "text", placeholder: "PETR4, ITUB4, AAPL…", maxLength: 14});
+  const somar = () => {
+    const c = codigo.value.trim().toUpperCase();
+    if (/^[A-Z0-9.^=-]{1,14}$/.test(c)) incluir("acao:" + c);
+    else avisar("Código inválido.");
+  };
+  codigo.onkeydown = ev => { if (ev.key === "Enter") somar(); };
+  return [secao("Ativos",
+    ...ativos.map(c => el("div", {classe: "ativo-linha"}, el("span", {textContent: nome(c)}),
+      botao("✕", () => definir(ativos.filter(x => x !== c))))),
+    escolha("Adicionar", [["", "Escolha…"], ...S.mercado_opcoes.filter(o => !ativos.includes(o[0]))], "", v => v && incluir(v)),
+    el("div", {classe: "campo"}, codigo, botao("＋ Ação", somar)),
+    marca("Verde e vermelho na variação", e.cores_variacao !== false, v => aplicar("cores_variacao", v)),
+    el("p", {classe: "fraco", textContent: "Banco Central, AwesomeAPI e Yahoo Finance. Pode haver atraso; não é recomendação de investimento."}))];
+}
+
+const DADOS_EXEMPLO = {cpu: 37, memoria: 62, usada: 19.8, total: 31.9, disco: 71, disco_livre: 412, desce: 1830000,
+  sobe: 96000, ligado: 93000, bateria: null, gpu: {uso: 48, temperatura: 54, usada: 5.2, total: 16}};
+const MERCADO_EXEMPLO = {dolar: {nome: "Dólar", valor: "R$ 5,72", variacao: .74}, euro: {nome: "Euro", valor: "R$ 6,02", variacao: -.1},
+  btc: {nome: "Bitcoin", valor: "R$ 276 mil", variacao: 1.46}};
+const HISTORIA_EXEMPLO = [18, 22, 30, 26, 41, 38, 52, 47, 33, 36, 58, 64, 49, 44, 51, 39, 45, 62, 57, 48];
+
+// miniatura clicável, desenhada pelo mesmo código da área de trabalho
+function ladrilho(nome, ativo, montar, aoClicar) {
+  const palco = el("span", {classe: "ladrilho-palco"}), b = el("button", {classe: "ladrilho" + (ativo ? " ativo" : "")},
+    palco, el("small", {textContent: nome}));
+  montar(palco);
+  b.onclick = () => {
+    b.parentElement.querySelectorAll(".ativo").forEach(x => x.classList.remove("ativo"));
+    b.classList.add("ativo");
+    aoClicar();
+  };
+  return b;
+}
+
+function secaoDeAparencia(e, aplicar, redesenhar) {
+  const atual = {...Molduras.de(e)};
+  const guardar = m => {
+    delete e.vidro;
+    e.cartao = false;
+    aplicar("moldura", {...m});
+  };
+  const muda = (chave, valor) => { atual[chave] = valor; guardar(atual); };
+  const tipos = el("div", {classe: "ladrilhos"}, ...Molduras.TIPOS.map(([tipo, nome]) => ladrilho(nome, atual.tipo === tipo, palco => {
+    const amostra = el("span", {classe: "amostra", textContent: "14:32"});
+    Molduras.aplicar(amostra, {...Molduras.novo(tipo), raio: 16, folga: 30});
+    palco.append(amostra);
+  }, () => { lembrar(); guardar(Molduras.novo(tipo)); redesenhar(); })));
+  const com = atual.tipo, ajuste = (rotulo, chave, max) => faixa(rotulo, atual[chave], 0, max, 1, v => muda(chave, v));
+  const cor = (rotulo, chave) => seletorDeCor(rotulo, atual[chave], v => muda(chave, v));
+  const opcional = (rotulo, chave) => {
+    const linha = seletorDeCor(rotulo, e[chave] || e.cor, v => aplicar(chave, v));
+    if (e[chave]) linha.append(el("button", {classe: "limpar", textContent: "✕", title: "Voltar à cor do texto",
+      onclick: () => { lembrar(); delete e[chave]; aplicar("cor", e.cor); redesenhar(); }}));
+    return linha;
+  };
+  const ajustes = com === "nenhum" ? [] : [
+    ...(com === "linha" ? [] : [cor("Cor do fundo", "cor")]),
+    ...(["gradiente", "neon", "linha"].includes(com) ? [cor("Segunda cor", "cor2")] : []),
+    ajuste("Força do fundo", "forca", 100), ajuste(com === "linha" ? "Força da régua" : "Borda", "borda", 100),
+    ...(["linha", "contorno"].includes(com) ? [] : [ajuste("Sombra", "sombra", 100)]),
+    ...(["solido", "linha", "contorno"].includes(com) ? [] : [ajuste("Desfoque atrás", "desfoque", 40), ajuste("Efeito de lente", "refracao", 100)]),
+    ...(com === "linha" ? [] : [ajuste("Cantos", "raio", 100)]), ajuste("Espaço interno", "folga", 100)];
+  return secao("Aparência", tipos, ...ajustes,
+    ...(["sistema", "mercado"].includes(e.tipo) ? [opcional("Cor de destaque", "destaque"), opcional("Cor dos rótulos", "cor_rotulo")] : []),
+    faixa("Opacidade de tudo", e.opacidade, 0.05, 1, 0.05, v => aplicar("opacidade", v)),
+    marca("Sombra no texto", e.sombra !== false, v => aplicar("sombra", v)));
+}
+
+function secaoDasLetras(e, aplicar) {
+  const liga = (rotulo, chave) => marca(rotulo, e[chave], v => aplicar(chave, v));
+  return secao("Letras",
+    faixa("Proximidade das letras", e.espaco || 0, -0.2, 1.5, 0.01, v => aplicar("espaco", v)),
+    faixa("Espaço entre palavras", e.palavras || 0, 0, 2, 0.05, v => aplicar("palavras", v)),
+    faixa("Altura da linha", e.linha || 1.15, 0.7, 2.5, 0.05, v => aplicar("linha", v)),
+    faixa("Grossura", e.peso || 400, 100, 900, 100, v => aplicar("peso", v)),
+    liga("Itálico", "italico"), liga("Tudo maiúsculo", "maiusculas"),
+    faixa("Contorno", e.contorno || 0, 0, 10, 0.5, v => aplicar("contorno", v)),
+    seletorDeCor("Cor do contorno", e.contorno_cor || "#000000", v => aplicar("contorno_cor", v)),
+    faixa("Brilho neon", e.brilho || 0, 0, 100, 1, v => aplicar("brilho", v)),
+    seletorDeCor("Cor do brilho", e.brilho_cor || "#00a799", v => aplicar("brilho_cor", v)),
+    faixa("Inclinar o widget", e.rotacao || 0, -180, 180, 1, v => aplicar("rotacao", v)));
+}
+
+const EFEITOS = {chuva: ["Chuva", "#b8d4ff"], neve: ["Neve", "#ffffff"], poeira: ["Poeira", "#e8d9ff"],
+  vagalumes: ["Vaga-lumes", "#ffe27a"], neblina: ["Neblina", "#c9cfe0"], luz: ["Luz colorida", "#ff4f8e"], vinheta: ["Vinheta", "#000000"]};
+function secaoDeEfeitos(t) {
+  const lista = t.efeitos || [];
+  const mudar = (funcao, redesenhar = true) => mudarTela(tela => { tela.efeitos = tela.efeitos || []; funcao(tela.efeitos); }, redesenhar);
+  const blocos = lista.map((c, n) => {
+    const ajuste = (rotulo, chave, min, max) => faixa(rotulo, c[chave], min, max, 1, v => mudar(l => l[n][chave] = v, false));
+    const liga = el("input", {type: "checkbox", checked: c.ligado});
+    liga.onchange = () => mudar(l => l[n].ligado = liga.checked);
+    const mover = d => mudar(l => l.splice(n + d, 0, ...l.splice(n, 1)));
+    const bloco = el("div", {classe: "parte"}, el("div", {classe: "parte-topo"}, liga, el("b", {textContent: EFEITOS[c.tipo][0]}),
+      el("button", {textContent: "↑", disabled: !n, onclick: () => mover(-1)}),
+      el("button", {textContent: "↓", disabled: n === lista.length - 1, onclick: () => mover(1)}),
+      el("button", {textContent: "✕", onclick: () => mudar(l => l.splice(n, 1))})));
+    if (c.ligado) bloco.append(secao("Ajustar: " + EFEITOS[c.tipo][0],
+      marca("Na frente dos widgets", c.frente, v => mudar(l => l[n].frente = v)),
+      seletorDeCor("Cor", c.cor, v => mudar(l => l[n].cor = v, false)),
+      ajuste("Opacidade", "opacidade", 0, 100), ajuste("Quantidade", "quantidade", 1, 100),
+      ajuste("Velocidade", "velocidade", 10, 300), ajuste("Tamanho", "tamanho", 20, 300), ajuste("Inclinação", "angulo", -45, 45)));
+    return bloco;
+  });
+  return [el("h3", {textContent: "Camadas de efeito"}), ...blocos,
+    escolha("Adicionar", [["", "Escolha…"], ...Object.entries(EFEITOS).map(([v, [n]]) => [v, n])], "", v => {
+      if (!v) return;
+      if (lista.length >= 8) return avisar("Cabem até 8 camadas.");
+      abertas.add("Ajustar: " + EFEITOS[v][0]);
+      mudar(l => l.push({id: novoId(), tipo: v, ligado: true, frente: v === "chuva", cor: EFEITOS[v][1], opacidade: 60,
+        quantidade: 50, velocidade: 100, tamanho: 100, angulo: 10}));
+    })];
+}
+
+function propriedades(e, aplicar, remover, redesenhar) {
+  const partes = [el("h3", {textContent: NOMES[e.tipo]})];
+  if (e.tipo === "texto") {
+    const t = el("textarea", {value: e.texto || "", placeholder: "Seu texto"});
+    t.oninput = () => aplicar("texto", t.value);
+    partes.push(t);
+  }
+  partes.push(faixa("Tamanho", e.tamanho, 0.8, e.tipo === "imagem" ? 90 : 30, 0.1, v => aplicar("tamanho", v)));
+  if (e.tipo === "sistema" || e.tipo === "mercado") partes.push(secaoDeDesenho(e, aplicar));
+  if (e.tipo === "relogio") partes.push(...secoesDoRelogio(e, aplicar, redesenhar));
+  if (e.tipo === "sistema") partes.push(...secoesDoComputador(e, aplicar));
+  if (e.tipo === "mercado") partes.push(...secoesDoMercado(e, aplicar, redesenhar));
+  partes.push(secaoDeAparencia(e, aplicar, redesenhar));
+  if (e.tipo !== "imagem") {
+    partes.push(secao("Fonte e cor", seletorDeFonte(e.fonte, v => aplicar("fonte", v)), seletorDeCor("Cor", e.cor, v => aplicar("cor", v)),
+      el("div", {classe: "botoes"}, botao("Importar fonte", async () => {
+        const r = await chamar("importar_fonte");
+        S = r.estado;
+        desenharTudo();
+      }), botao("Do Rainmeter", async () => {
+        const r = await chamar("importar_do_rainmeter");
+        S = r.estado;
+        desenharTudo();
+        avisar("Fontes do Rainmeter importadas.");
+      }))), secaoDasLetras(e, aplicar));
+  }
+  if (e.tipo === "clima") partes.push(blocoCidade());
+  partes.push(el("div", {classe: "botoes"}, botao("Centralizar", () => { aplicar("x", 50); }),
+    botao("Remover", remover, "perigo")));
+  return partes;
+}
+
+function blocoCidade() {
+  const nome = el("input", {type: "text", placeholder: "Nome da cidade"});
+  const lista = el("div", {classe: "lista"});
+  const procurar = async () => {
+    if (!nome.value.trim()) return;
+    lista.replaceChildren(el("p", {classe: "fraco", textContent: "procurando…"}));
+    const achadas = await chamar("cidades", nome.value).catch(() => []);
+    lista.replaceChildren(...(achadas.length ? achadas.map(c => botao(c.nome, async () => {
+      S = await chamar("definir_cidade", c);
+      desenharTudo();
+    })) : [el("p", {classe: "fraco", textContent: "Nenhuma cidade encontrada."})]));
+  };
+  nome.onkeydown = ev => { if (ev.key === "Enter") procurar(); };
+  return el("div", {}, el("h3", {textContent: "Cidade"}),
+    el("p", {classe: "fraco", textContent: S.cidade ? S.cidade.nome : "Nenhuma escolhida"}),
+    el("div", {classe: "campo"}, nome, botao("Buscar", procurar)), lista);
+}
+
+function desenharPainel() {
+  const painel = $("painel"), t = S.telas[monitor];
+  if (selecionado === "midia") {
+    painel.replaceChildren(el("h3", {textContent: "Controle de mídia"}),
+      el("p", {classe: "fraco", textContent: "Um cartão com capa e botões de anterior, tocar e próxima. Arraste na prévia ou no próprio desktop."}),
+      marca("Travar no desktop", S.travar_widgets, async v => { S = await chamar("opcao", "travar_widgets", v); }),
+      el("div", {classe: "botoes"}, botao("Remover", async () => {
+        S = await chamar("ligar_midia", false);
+        selecionado = null;
+        desenharTudo();
+      }, "perigo")));
+    return;
+  }
+  const e = t.elementos.find(x => x.id === selecionado);
+  if (e) {
+    let ultima = null;
+    const rolagem = painel.scrollTop;
+    painel.replaceChildren(...propriedades(e, (chave, valor) => {
+      if (ultima !== chave) { lembrar(); ultima = chave; }  // um desfazer por controle, não por pixel
+      e[chave] = valor;
+      atualizarPrevias();
+      guardar();
+    }, () => { selecionado = null; mudarTela(tela => tela.elementos = tela.elementos.filter(x => x.id !== e.id)); },
+      desenharPainel));
+    if (S.monitores.length > 1) painel.append(escolha("Monitor",
+      S.monitores.map((m, n) => [m.id, `Monitor ${n + 1}`]), monitor, async destino => {
+        lembrar();
+        t.elementos = t.elementos.filter(x => x.id !== e.id);
+        S.telas[destino].elementos.push(e);
+        await guardar(monitor, 0);
+        monitor = destino;
+        await guardar(destino, 0);
+        desenharPainel();
+        atualizarPrevias();
+      }));
+    painel.scrollTop = rolagem;
+    return;
+  }
+  const n = S.monitores.findIndex(m => m.id === monitor);
+  const partes = [el("h3", {textContent: "Adicionar ao monitor " + (n + 1)}),
+    el("p", {classe: "fraco", textContent: "Widgets e fundo são desenhados pelo WinHub. Neste monitor, ele passa a cobrir o Wallpaper Engine."}),
+    el("div", {classe: "galeria"}, ...["relogio", "clima", "sistema", "mercado", "midia", "texto", "imagem"]
+      .map(tipo => el("button", {onclick: () => adicionar(tipo)}, el("i", {textContent: ICONES[tipo]}), NOMES[tipo]))),
+    el("h3", {textContent: "Fundo"}),
+    escolha("Arquivo", [["", "Papel de parede do Windows"], ...S.biblioteca.map(i => [i.id, i.nome])], t.fundo || "",
+      v => mudarTela(tela => Object.assign(tela, {fundo: v || null, zoom: 1, px: 50, py: 50}))),
+    escolha("Encaixe", [["cover", "Preencher"], ["contain", "Ajustar (inteiro)"], ["fill", "Esticar"]], t.encaixe,
+      v => mudarTela(tela => tela.encaixe = v)),
+    faixa("Zoom", t.zoom, 1, 4, 0.05, v => mudarTela(tela => tela.zoom = v, false)),
+    el("div", {classe: "botoes"}, botao("Recentralizar", () => mudarTela(tela => Object.assign(tela, {zoom: 1, px: 50, py: 50}))),
+      botao("Editar", () => {
+        if (!t.fundo) return avisar("Escolha um arquivo primeiro.");
+        if (item(t.fundo)?.incluido) return avisar("Na Biblioteca, use “Copiar para editar”.");
+        editando = t.fundo;
+        abrirAba("editor");
+      }),
+      S.monitores.length > 1 ? botao("Copiar fundo p/ todos", async () => {
+        lembrar();
+        for (const m of S.monitores) {
+          Object.assign(S.telas[m.id], {fundo: t.fundo, encaixe: t.encaixe});
+          await guardar(m.id, 0);
+        }
+        atualizarPrevias();
+      }) : null), ...secaoDeEfeitos(t)];
+  if (item(t.fundo)?.tipo === "aovivo")
+    partes.push(texto("Ao vivo, o vidro dos widgets não enxerga o papel do Wallpaper Engine: use cor e brilho. As camadas dele ficam na aba Wallpaper Engine."));
+  if (t.elementos.length) partes.push(el("h3", {textContent: "Neste monitor"}), el("div", {classe: "lista"},
+    ...t.elementos.map(x => botao(NOMES[x.tipo] + (x.texto ? ": " + x.texto.slice(0, 20) : ""),
+      () => { selecionado = x.id; desenharPainel(); atualizarPrevias(); }))));
+  painel.replaceChildren(...partes);
+}
+
+function tecla(k, shift, ctrl) {
+  if (ctrl && k.toLowerCase() === "z") return desfazer();
+  if (!selecionado || selecionado === "midia") return;
+  const passo = shift ? 2 : 0.25, d = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[k];
+  if (d) mudarTela(t => {
+    const e = t.elementos.find(x => x.id === selecionado);
+    e.x = Math.min(100, Math.max(0, e.x + d[0] * passo));
+    e.y = Math.min(100, Math.max(0, e.y + d[1] * passo));
+  }, false);
+  else if (k === "Delete") mudarTela(t => { t.elementos = t.elementos.filter(x => x.id !== selecionado); selecionado = null; });
+}
+
+async function mensagem(ev) {
+  const d = ev.data || {};
+  if (d.tipo === "busca-pronta" && quadroBusca) { quadroBusca.pronto = true; return enviarBusca(); }
+  if (d.tipo === "arrastando") return marcarArraste();
+  if (edQuadro && ev.source === edQuadro.iframe.contentWindow) return mensagemEditor(d);
+  const achado = [...quadros].find(([, q]) => q.iframe.contentWindow === ev.source);
+  if (!achado) return;
+  const [id, q] = achado;
+  if (d.tipo === "pronto") { q.pronto = true; return atualizarPrevias(); }
+  if (d.tipo === "tecla") return tecla(d.tecla, d.shift, d.ctrl);
+  monitor = id;
+  const t = S.telas[id];
+  if (d.tipo === "selecionar") {
+    selecionado = d.id;
+    desenharPainel();
+    return atualizarPrevias();
+  }
+  if (d.tipo === "mover" && d.id === "midia") {
+    S = await chamar("posicionar_midia", id, d.x, d.y);
+    return atualizarPrevias();
+  }
+  lembrar();
+  if (d.tipo === "mover") Object.assign(t.elementos.find(x => x.id === d.id), {x: d.x, y: d.y, tamanho: d.tamanho});
+  if (d.tipo === "enquadrar") Object.assign(t, {px: d.px, py: d.py});
+  if (d.tipo === "zoom") t.zoom = d.zoom;
+  guardar(id);
+  desenharPainel();
+}
+
+// ---------- Biblioteca ----------
+
+function miniaturaAnimada(tema) {
+  const c = el("canvas", {classe: "miniatura", width: 432, height: 243});
+  Animados.desenhar(tema, c);
+  return c;
+}
+function miniatura(tipo, url) {
+  if (tipo === "animado") return miniaturaAnimada(url);
+  if (tipo === "aovivo") return el("div", {classe: "miniatura", textContent: "▶ ao vivo"});
+  if (!url) return el("div", {classe: "miniatura", textContent: tipo === "web" ? "🌐" : "⚠"});
+  if (tipo === "video") {
+    const v = el("video", {classe: "miniatura", src: url + "#t=0.5", muted: true, preload: "metadata", loop: true});
+    v.onmouseenter = () => v.play().catch(() => {});
+    v.onmouseleave = () => v.pause();
+    v.onerror = () => v.replaceWith(el("div", {classe: "miniatura", textContent: "formato não suportado"}));
+    return v;
+  }
+  return el("img", {classe: "miniatura", src: url, loading: "lazy"});
+}
+
+async function usar(id, destino) {
+  lembrar();
+  for (const m of destino ? [destino] : S.monitores.map(m => m.id)) {
+    Object.assign(S.telas[m], {fundo: id, zoom: 1, px: 50, py: 50});
+    await guardar(m, 0);
+  }
+  atualizarPrevias();
+  desenharPainel();
+  avisar("Aplicado.");
+}
+
+function desenharBiblioteca() {
+  const q = $("busca").value.trim().toLowerCase(), f = $("filtro").value;
+  const lista = S.biblioteca.filter(i => (!f || i.tipo === f) && i.nome.toLowerCase().includes(q));
+  $("itens").replaceChildren(...(lista.length ? lista.map(i => el("div", {classe: "item"},
+    miniatura(i.tipo, i.tipo === "web" ? "" : i.url),
+    el("div", {classe: "corpo"}, el("b", {textContent: i.nome, title: i.nome}),
+      el("span", {classe: "fraco", textContent: !i.existe ? "arquivo não encontrado" : {video: "vídeo", imagem: "imagem", web: "página web", animado: "animado · vem com o WinHub", aovivo: "widgets por cima do papel do Wallpaper Engine"}[i.tipo]}),
+      el("div", {classe: "botoes"}, ...S.monitores.map((m, n) => botao("Tela " + (n + 1), () => usar(i.id, m.id))),
+        S.monitores.length > 1 ? botao("Todas", () => usar(i.id)) : null),
+      el("div", {classe: "botoes"}, ...(i.tipo === "aovivo" ? [] : i.incluido ? [botao("Copiar para editar", async () => {
+          const r = await chamar("duplicar", i.id);
+          S = r.estado;
+          editando = r.id;
+          desenharTudo();
+          abrirAba("editor");
+        })] : [botao("Editar", () => { editando = i.id; abrirAba("editor"); }),
+        botao("Excluir", async () => {
+          if (!confirm(`Excluir "${i.nome}" da biblioteca?`)) return;
+          S = await chamar("excluir", i.id);
+          desenharTudo();
+        }, "perigo")]))))) : [el("p", {classe: "fraco", textContent: "Nada encontrado."})]));
+}
+
+async function desenharWE() {
+  const r = await chamar("wallpaper_engine");
+  $("we_aviso").textContent = r.itens.length || r.cenas
+    ? (r.cenas ? `${r.cenas} do tipo "cena" não aparecem: o WinHub ainda não abre esse formato.` : "")
+    : "Nada encontrado neste computador.";
+  $("we").replaceChildren(...r.itens.map(i => el("div", {classe: "item"},
+    miniatura("imagem", i.previa_url),
+    el("div", {classe: "corpo"}, el("b", {textContent: i.nome, title: i.nome}),
+      el("span", {classe: "fraco", textContent: i.tipo === "video" ? "vídeo" : "página web"}),
+      el("div", {classe: "botoes"}, botao("Adicionar à biblioteca", async () => {
+        S = await chamar("adicionar_do_wallpaper_engine", i.arquivo);
+        desenharTudo();
+        avisar("Adicionado à biblioteca.");
+      }))))));
+}
+
+async function importados(novos, recusados) {
+  S = await chamar("estado");
+  desenharTudo();
+  if (novos || recusados) avisar(`${novos} importado(s)` + (recusados ? `, ${recusados} em formato não aceito` : ""));
+}
+
+// ---------- Editor ----------
+
+function cenaEditor() {
+  const i = item(editando);
+  return {encaixe: "cover", zoom: 1, px: 50, py: 50, fundo: fundoDe(i) && {...fundoDe(i), camadas: i.camadas}, elementos: [], editarCamadas: true};
+}
+function guardarItem() {
+  clearTimeout(edTemporizador);
+  const i = item(editando);
+  edTemporizador = setTimeout(() => chamar("salvar_item", i.id, i.nome, i.ajustes, i.camadas)
+    .then(() => atualizarPrevias()), 300);
+}
+function previaEditor() { if (edQuadro) enviar(edQuadro, cenaEditor(), edMarcado); }
+
+function desenharEditor() {
+  const meus = S.biblioteca.filter(i => !i.incluido);
+  if (!meus.some(i => i.id === editando)) editando = meus[0]?.id || null;
+  $("ed_item").replaceChildren(...meus.map(i => new Option(i.nome, i.id)));
+  $("ed_item").value = editando || "";
+  const i = item(editando);
+  $("ed_vazio").hidden = !!i;
+  $("ed_moldura").hidden = !i;
+  $("ed_copia").disabled = !i;
+  if (!i) return $("ed_painel").replaceChildren();
+  if (!edQuadro) {
+    const iframe = el("iframe", {src: S.cena_url});
+    $("ed_moldura").append(iframe);
+    edQuadro = {iframe, pronto: false};
+  }
+  const m = S.monitores.find(x => x.id === monitor) || S.monitores[0];
+  const palco = $("ed_moldura").parentElement;
+  const k = Math.min((palco.clientWidth - 60) / m.largura, (palco.clientHeight - 60) / m.altura);
+  if (k > 0) {
+    Object.assign($("ed_moldura").style, {width: m.largura * k + 10 + "px", height: m.altura * k + 10 + "px"});
+    edQuadro.inverso = ajustarQuadro(edQuadro.iframe, m, m.largura * k);
+  }
+  painelEditor();
+  previaEditor();
+}
+
+function painelEditor() {
+  const i = item(editando), a = i.ajustes, camada = i.camadas.find(c => c.id === edMarcado);
+  const ajuste = (chave, valor) => { a[chave] = valor; previaEditor(); guardarItem(); };
+  if (camada) {
+    return $("ed_painel").replaceChildren(botao("← Voltar aos filtros", () => { edMarcado = null; painelEditor(); previaEditor(); }),
+      ...propriedades(camada, (k, v) => { camada[k] = v; previaEditor(); guardarItem(); },
+        () => { i.camadas = i.camadas.filter(c => c !== camada); edMarcado = null; painelEditor(); previaEditor(); guardarItem(); },
+        painelEditor));
+  }
+  const tom = el("input", {type: "color", value: a.tom || "#1a2a6c"});
+  tom.oninput = () => { if (!a.tomForca) a.tomForca = 25; ajuste("tom", tom.value); };
+  const nome = el("input", {type: "text", value: i.nome});
+  nome.onchange = () => { i.nome = nome.value; guardarItem(); };
+  const novaCamada = async tipo => {
+    let extra = {};
+    if (tipo === "imagem") {
+      const r = await chamar("escolher_imagem");
+      if (!r) return;
+      extra = {arquivo: r.arquivo, url: r.url};
+    }
+    const c = novoElemento(tipo, extra);
+    i.camadas.push(c);
+    edMarcado = c.id;
+    painelEditor();
+    previaEditor();
+    guardarItem();
+  };
+  $("ed_painel").replaceChildren(...[el("h3", {textContent: "Item"}), campo("Nome", nome),
+    el("h3", {textContent: "Filtros"}),
+    faixa("Brilho", a.brilho ?? 100, 20, 180, 1, v => ajuste("brilho", v)),
+    faixa("Contraste", a.contraste ?? 100, 50, 150, 1, v => ajuste("contraste", v)),
+    faixa("Saturação", a.saturacao ?? 100, 0, 200, 1, v => ajuste("saturacao", v)),
+    faixa("Desfoque", a.desfoque ?? 0, 0, 40, 1, v => ajuste("desfoque", v)),
+    campo("Cor por cima", tom),
+    faixa("Força da cor", a.tomForca ?? 0, 0, 80, 1, v => ajuste("tomForca", v)),
+    i.tipo === "video" ? faixa("Velocidade", a.velocidade ?? 100, 25, 200, 5, v => ajuste("velocidade", v)) : null,
+    el("div", {classe: "botoes"}, botao("Zerar filtros", () => { i.ajustes = {}; painelEditor(); previaEditor(); guardarItem(); })),
+    el("h3", {textContent: "Camadas"}),
+    el("div", {classe: "botoes"}, botao("＋ Texto", () => novaCamada("texto")), botao("＋ Imagem", () => novaCamada("imagem"))),
+    el("div", {classe: "lista"}, ...i.camadas.map(c => botao(NOMES[c.tipo] + (c.texto ? ": " + c.texto.slice(0, 20) : ""),
+      () => { edMarcado = c.id; painelEditor(); previaEditor(); })))].filter(Boolean));
+}
+
+function mensagemEditor(d) {
+  if (d.tipo === "pronto") { edQuadro.pronto = true; return previaEditor(); }
+  const i = item(editando);
+  if (!i) return;
+  if (d.tipo === "selecionar") { edMarcado = d.id; painelEditor(); previaEditor(); }
+  if (d.tipo === "mover") {
+    Object.assign(i.camadas.find(c => c.id === d.id), {x: d.x, y: d.y, tamanho: d.tamanho});
+    guardarItem();
+    painelEditor();
+  }
+}
+
+// ---------- Lançador e Ajustes ----------
+
+function cartao(titulo, ...partes) { return el("div", {classe: "cartao"}, el("h3", {textContent: titulo}), ...partes); }
+function texto(t) { return el("p", {classe: "fraco", textContent: t}); }
+async function opcao(nome, valor) { S = await chamar("opcao", nome, valor); desenharAjustes(); desenharBusca(); }
+
+const TEMAS_DA_BUSCA = [["vidro", "Vidro líquido"], ["cristal", "Cristal"], ["fosco", "Fosco"], ["escuro", "Escuro"],
+  ["claro", "Claro"], ["solido", "Sólido"], ["gradiente", "Gradiente"], ["contorno", "Contorno"], ["neon", "Neon"],
+  ["linha", "Régua"], ["nenhum", "Sem fundo"]];
+const EXEMPLOS = [{nome: "Spotify", detalhe: "Programa", tipo: "programa"}, {nome: "Steam", detalhe: "Programa", tipo: "programa"},
+  {nome: "Documentos", detalhe: "Pasta", tipo: "arquivo"}, {nome: "1.234,56 * 2 = 2.469,12", detalhe: "Enter copia", tipo: "conta"},
+  {nome: "github.com", detalhe: "Abrir no navegador", tipo: "site"}, {nome: "Pesquisar na web", detalhe: "clima amanhã", tipo: "web"},
+  {nome: "Bloco de Notas", detalhe: "Programa", tipo: "programa"}, {nome: "Calculadora", detalhe: "Programa", tipo: "programa"},
+  {nome: "Explorador de Arquivos", detalhe: "Programa", tipo: "programa"}, {nome: "Configurações", detalhe: "Programa", tipo: "programa"}];
+let quadroBusca = null, buscaTempo = null, buscaDesenhada = false;
+
+function fundoDaPrevia() {
+  const m = S.monitores.find(x => x.principal) || S.monitores[0];
+  const i = item(S.telas[m.id].fundo);
+  if (i && i.tipo === "imagem" && i.existe) return i.url;
+  if (i && i.tipo === "animado") {
+    const c = el("canvas", {width: 960, height: 600});
+    Animados.desenhar(i.url, c);
+    return c.toDataURL("image/jpeg", .9);
+  }
+  return S.fundo_windows[m.id] || "";
+}
+function enviarBusca() {
+  if (!quadroBusca || !quadroBusca.pronto) return;
+  const b = S.busca, palco = $("lanc_previa");
+  const largura = b.largura + 48, altura = 48 + 72 + b.resultados * 48 + 14;
+  const k = Math.min(1, (palco.clientWidth - 24) / largura, (palco.clientHeight - 24) / altura);
+  Object.assign(quadroBusca.iframe.style, {width: largura + "px", height: altura + "px", transform: `scale(${k})`,
+    left: (palco.clientWidth - largura * k) / 2 + "px", top: (palco.clientHeight - altura * k) / 2 + "px"});
+  quadroBusca.iframe.contentWindow.postMessage({tipo: "busca", estilo: b, fundo: quadroBusca.fundo, base: MIDIA, itens: EXEMPLOS}, "*");
+}
+function mudarBusca(chave, valor) {
+  S.busca[chave] = valor;
+  enviarBusca();
+  clearTimeout(buscaTempo);
+  buscaTempo = setTimeout(() => chamar("busca_salvar", S.busca), 300);
+}
+function montarBusca() {
+  if (dormindo || !$("lancador").classList.contains("ativa")) return;
+  const fundo = fundoDaPrevia();
+  if (!quadroBusca) {
+    const atras = el("img", {classe: "atras", alt: ""}), iframe = el("iframe", {src: S.busca_url});
+    atras.style.filter = "brightness(.8)";
+    $("lanc_previa").replaceChildren(atras, iframe);
+    quadroBusca = {iframe, atras, pronto: false};
+  }
+  quadroBusca.fundo = fundo;
+  quadroBusca.atras.src = fundo;
+  quadroBusca.atras.hidden = !fundo;
+  enviarBusca();
+}
+function desenharBusca() {
+  const b = S.busca;
+  const redesenha = (chave, valor) => { mudarBusca(chave, valor); desenharBusca(); };
+  const dica = el("input", {type: "text", value: b.dica, maxLength: 60});
+  dica.oninput = () => mudarBusca("dica", dica.value);
+  $("lanc").replaceChildren(
+    el("h3", {textContent: "Aparência"}),
+    el("div", {classe: "ladrilhos"}, ...TEMAS_DA_BUSCA.map(([v, t]) => el("button",
+      {classe: "ladrilho" + (b.tema === v ? " ativo" : ""), onclick: () => redesenha("tema", v)},
+      el("div", {classe: "ladrilho-palco"}, el("span", {classe: "amostra-busca a-" + v}, "Buscar")), el("small", {}, t)))),
+    ...(["vidro", "cristal"].includes(b.tema) ? [faixa("Refração", b.refracao, 0, 100, 1, v => mudarBusca("refracao", v)),
+      faixa("Desfoque", b.desfoque, 0, 40, 1, v => mudarBusca("desfoque", v)),
+      seletorDeCor("Cor do vidro", b.cor, v => mudarBusca("cor", v)),
+      faixa("Força da cor", b.opacidade, 0, 100, 1, v => mudarBusca("opacidade", v)),
+      seletorDeCor("Cor do texto", b.texto_cor, v => mudarBusca("texto_cor", v))] : []),
+    seletorDeCor("Destaque", b.destaque, v => mudarBusca("destaque", v)),
+    faixa("Cantos", b.raio, 0, 40, 1, v => mudarBusca("raio", v)),
+    seletorDeFonte(b.fonte, v => mudarBusca("fonte", v)),
+    faixa("Letra da busca", b.letra, 14, 32, 1, v => mudarBusca("letra", v)),
+    faixa("Largura", b.largura, 420, 1100, 10, v => mudarBusca("largura", v)),
+    faixa("Resultados", b.resultados, 3, 10, 1, v => mudarBusca("resultados", v)),
+    escolha("Posição", [["alto", "Mais para cima"], ["centro", "No meio"], ["baixo", "Mais para baixo"]], b.posicao, v => mudarBusca("posicao", v)),
+    marca("Mostrar ícones", b.icones, v => mudarBusca("icones", v)),
+    campo("Texto de ajuda", dica),
+    el("h3", {textContent: "Atalho"}),
+    escolha("Abrir com", Object.entries(S.atalhos), S.atalho, v => opcao("atalho", v)),
+    marca("Ignorar em jogo ou vídeo em tela cheia", S.ignorar_tela_cheia, v => opcao("ignorar_tela_cheia", v)),
+    S.atalho_erro ? el("p", {classe: "fraco", textContent: S.atalho_erro, style: "color:var(--negativo)"}) : "",
+    texto("Contas: 200+10%, raiz(81). Endereços abrem no navegador. ↑ ↓ escolhem, Enter abre, Esc fecha."));
+  $("lanc_acoes").replaceChildren(botao("Abrir a busca de verdade", () => chamar("busca_abrir"), "primario"));
+  montarBusca();
+}
+
+// ---------- Barra de tarefas ----------
+
+let B = null, barraTempo = null;
+const rgbaDe = (cor, a) => `rgba(${[1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)).join()},${a})`;
+function previaDaBarra() {
+  const tela = (nome, estado, janela) => {
+    const barraMini = el("div", {classe: "mini-barra"}, el("div", {classe: "icones"}, el("i"), el("i"), el("i"), el("i"), el("i")), el("span", {textContent: "14:32"}));
+    const ligado = B.ajustes.ligado && !B.ajustes.transparente;
+    barraMini.style.background = `linear-gradient(${rgbaDe(estado.cor, ligado ? estado.forca / 100 * .5 : 0)},${rgbaDe(estado.cor, ligado ? estado.forca / 100 * .5 : 0)}),#1c1c1f`;
+    barraMini.style.opacity = ligado ? estado.opacidade / 100 : 1;
+    if (B.ajustes.ligado && B.ajustes.transparente) barraMini.style.background = "transparent";
+    if (ligado) Object.assign(barraMini.style, {left: (estado.margem_x || 0) / 4 + "px", right: (estado.margem_x || 0) / 4 + "px",
+      bottom: (estado.margem_y || 0) + "px", borderRadius: (estado.raio || 0) + "px"});
+    const t = el("div", {classe: "mini-tela"}, janela ? el("div", {classe: "mini-janela", textContent: "Janela maximizada"}) : "", barraMini);
+    const fundo = fundoDaPrevia();
+    if (fundo) t.style.backgroundImage = `url("${fundo}")`;
+    return el("div", {}, el("h3", {textContent: nome}), t);
+  };
+  const grade = el("div", {classe: "cartoes"}, tela("Área de trabalho", B.ajustes.area), tela("Com janela maximizada", B.ajustes.janela, true));
+  $("barra_previa").className = "";
+  $("barra_previa").replaceChildren(grade);
+}
+function mudarBarra() {
+  previaDaBarra();
+  clearTimeout(barraTempo);
+  barraTempo = setTimeout(() => chamar("barra_salvar", B.ajustes), 150);
+}
+async function desenharBarra(novo) {
+  B = novo || await chamar("barra_estado");
+  const a = B.ajustes, w = B.windows;
+  previaDaBarra();
+  const grupo = (titulo, estado) => cartao(titulo,
+    faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(); }),
+    faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(); }),
+    faixa("Flutuar (folga em cima e embaixo)", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(); }),
+    faixa("Encurtar os lados", estado.margem_x || 0, 0, 600, 5, v => { estado.margem_x = v; mudarBarra(); }),
+    seletorDeCor("Cor", estado.cor, v => { estado.cor = v; if (!estado.forca) estado.forca = 60; mudarBarra(); }),
+    faixa("Força da cor", estado.forca, 0, 100, 1, v => { estado.forca = v; mudarBarra(); }));
+  const windows = (rotulo, nome, opcoes) => escolha(rotulo, opcoes, String(w[nome]), async v => {
+    desenharBarra(await chamar("barra_opcao", nome, +v).catch(() => null));
+  });
+  const simNao = [["0", "Não"], ["1", "Sim"]];
+  const transparente = a.ligado && a.transparente;
+  $("barra_opcoes").replaceChildren(...[
+    cartao("Totalmente transparente",
+      B.translucenttb_instalado
+        ? marca("Barra invisível, só os ícones", transparente, v => {
+            a.transparente = v;
+            if (v) a.ligado = true;
+            mudarBarra();
+            desenharBarra(B);
+          })
+        : texto("Instale o TranslucentTB (grátis, na Microsoft Store) para usar este modo."),
+      transparente && B.translucenttb_instalado && !B.translucenttb
+        ? el("div", {classe: "alerta"}, "O TranslucentTB está fechado, por isso a barra não está transparente.",
+            el("div", {classe: "botoes"}, botao("Abrir o TranslucentTB", async () => desenharBarra(await chamar("barra_abrir_translucenttb")))))
+        : null,
+      texto("No Windows 11 só dá para limpar o fundo da barra por dentro do Explorer. O WinHub abre o TranslucentTB para isso (deixe o modo “Clear” nele, que é o padrão) e não mexe na barra por cima.")),
+    transparente ? null : cartao("Efeito", marca("Controlar a barra", a.ligado, v => { a.ligado = v; mudarBarra(); }),
+      texto("No Windows 11 a opacidade vale para a barra inteira, ícones juntos. A cor aparece suave. Transparência só do fundo e desfoque o Windows 11 não deixa outro programa aplicar sem injetar código no Explorer."),
+      faixa("Opacidade com o mouse em cima (0 = não muda)", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
+      texto("Encurtar os lados corta o que estiver nas pontas, como o relógio. Arredondar e encurtar funcionam melhor com os ícones no centro."),
+      el("div", {classe: "botoes"}, ...[["Normal", {opacidade: 100, forca: 0, raio: 0, margem_x: 0, margem_y: 0}],
+        ["Ilha flutuante", {opacidade: 92, forca: 0, raio: 18, margem_x: 0, margem_y: 3}],
+        ["Discreta", {opacidade: 35, forca: 0, raio: 0, margem_x: 0, margem_y: 0}]].map(([nome, p]) => botao(nome, () => {
+          a.ligado = true;
+          Object.assign(a.area, p);
+          Object.assign(a.janela, p);
+          a.passar = nome === "Discreta" ? 100 : 0;
+          mudarBarra();
+          desenharBarra(B);
+        }))),
+      botao("Copiar da área de trabalho para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); })),
+    transparente ? null : grupo("Na área de trabalho", a.area),
+    transparente ? null : grupo("Com janela maximizada", a.janela),
+    cartao("Comportamento do Windows",
+      windows("Ícones", "alinhamento", [["0", "À esquerda"], ["1", "No centro"]]),
+      windows("Pesquisa", "pesquisa", [["0", "Escondida"], ["1", "Só ícone"], ["2", "Caixa"], ["3", "Ícone e texto"]]),
+      windows("Visão de tarefas", "visao_tarefas", simNao),
+      windows("Segundos no relógio", "segundos", simNao),
+      windows("Agrupar janelas", "agrupar", [["0", "Sempre"], ["1", "Quando lotar"], ["2", "Nunca"]]),
+      windows("Em todos os monitores", "todos_monitores", simNao),
+      windows("Esconder sozinha", "ocultar", simNao),
+      windows("Botões nos monitores", "botoes_monitores", [["0", "Em todas as barras"], ["1", "Principal e onde está aberto"], ["2", "Só onde está aberto"]]),
+      windows("Números de avisos", "avisos", simNao),
+      windows("Piscar quando chamar", "piscar", simNao),
+      windows("Canto “mostrar área de trabalho”", "mostrar_area", simNao),
+      windows("“Finalizar tarefa” no botão direito", "finalizar", simNao),
+      windows("Cor de destaque na barra", "cor_destaque", simNao),
+      windows("Tema do Windows", "tema_claro", [["0", "Escuro"], ["1", "Claro"]]),
+      windows("Efeitos de transparência", "transparencia", simNao),
+      texto("Estas opções são as do próprio Windows e continuam valendo com o WinHub fechado."))].filter(Boolean));
+}
+
+// ---------- camadas do Wallpaper Engine ----------
+
+const corParaHex = v => "#" + String(v).split(" ").map(x => Math.round(Math.min(1, Math.max(0, +x)) * 255).toString(16).padStart(2, "0")).join("");
+const hexParaCor = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(5)).join(" ");
+let weEspera = null;
+function weDefinir(numero, chave, valor) {
+  clearTimeout(weEspera);
+  weEspera = setTimeout(() => chamar("we_definir", numero, chave, valor), 250);
+}
+function controleWE(t, p) {
+  if (p.tipo === "bool") return marca(p.nome, p.valor, v => chamar("we_definir", t.numero, p.chave, v));
+  if (p.tipo === "color") return seletorDeCor(p.nome, corParaHex(p.valor), v => weDefinir(t.numero, p.chave, hexParaCor(v)));
+  if (p.tipo === "combo") return escolha(p.nome, p.opcoes, String(p.valor), v => chamar("we_definir", t.numero, p.chave, v));
+  return faixa(p.nome, p.valor, p.min, p.max, p.fracao ? 0.01 : 1, v => weDefinir(t.numero, p.chave, v));
+}
+async function desenharCamadas(dados) {
+  const telas = dados || await chamar("we_estado").catch(() => []);
+  $("we_camadas").replaceChildren(...(telas.length ? telas.map(t => cartao(`Monitor ${t.monitor + 1} · ${t.nome}`,
+    t.previa ? el("img", {classe: "miniatura", src: t.previa}) : "",
+    t.escondido ? el("div", {classe: "alerta", textContent: "O WinHub está cobrindo este monitor. Na aba Telas, escolha o fundo “Wallpaper Engine (ao vivo)” para ver as camadas."}) : "",
+    ...(t.props.length ? t.props.map(p => controleWE(t, p)) : [texto("Este papel não tem opções para mudar.")]),
+    el("div", {classe: "botoes"}, botao("Desfazer o que mudei aqui", async () => desenharCamadas(await chamar("we_restaurar", t.numero))))))
+    : [texto("Não achei o Wallpaper Engine com um papel em uso.")]));
+}
+
+const claroNoWindows = matchMedia("(prefers-color-scheme: light)");
+function aplicarTema() {
+  const claro = S.tema === "claro" || (S.tema === "sistema" && claroNoWindows.matches);
+  document.documentElement.dataset.tema = claro ? "claro" : "escuro";
+}
+claroNoWindows.addEventListener("change", () => { if (S) { aplicarTema(); chamar("tema_janela"); } });
+function desenharAjustes() {
+  aplicarTema();
+  const aviso = el("p", {classe: "fraco"});
+  $("opcoes").replaceChildren(
+    cartao("Aparência", escolha("Modo", [["sistema", "Windows"], ["claro", "Claro"], ["escuro", "Escuro"]], S.tema,
+      v => opcao("tema", v))),
+    cartao("Sistema", marca("Iniciar com o Windows", S.inicia, v => opcao("inicia", v)),
+      marca("Pausar o fundo quando uma janela cobrir o monitor", S.pausar, v => opcao("pausar", v)),
+      marca("Travar o cartão de mídia", S.travar_widgets, v => opcao("travar_widgets", v))),
+    cartao("Atualização", texto("Versão " + S.versao), marca("Atualizar sozinho", S.autoatualizar, v => opcao("autoatualizar", v)),
+      botao("Procurar atualizações", async () => {
+        aviso.textContent = "procurando…";
+        aviso.textContent = await chamar("procurar_atualizacao").catch(() => "");
+      }), aviso),
+    cartao("Privacidade", texto("Seus arquivos e ajustes ficam na pasta dados, neste computador."),
+      texto("A internet é usada para atualizações, para o clima da cidade escolhida (Open-Meteo, CC BY 4.0), para as cotações dos widgets de mercado e nas buscas que você pedir."),
+      texto("Com a busca em liquid glass, a parte da tela atrás dela é fotografada só na memória para fazer o efeito.")));
+}
+
+// ---------- geral ----------
+
+let dormindo = false;
+window.dormir = () => {
+  dormindo = true;
+  for (const id of ["palco", "ed_moldura", "itens", "we", "lanc_previa", "barra_previa", "we_camadas"]) $(id).replaceChildren();
+  quadroBusca = null;
+  delete $("palco").dataset.assinatura;
+  quadros.clear();
+  edQuadro = null;
+};
+window.acordar = async () => {
+  if (!dormindo) return;
+  dormindo = false;
+  S = await chamar("estado");
+  desenharTudo();
+  if ($("biblioteca").classList.contains("ativa")) desenharWE();
+};
+
+function desenharTudo() {
+  if (dormindo) return;
+  if (!S.monitores.some(m => m.id === monitor)) monitor = S.monitores[0].id;
+  $("versao").textContent = "versão " + S.versao;
+  montarPalco();
+  desenharPainel();
+  atualizarPrevias();
+  desenharBiblioteca();
+  desenharAjustes();
+  desenharBusca();
+  if ($("barra").classList.contains("ativa")) desenharBarra();
+  if ($("editor").classList.contains("ativa")) desenharEditor();
+}
+
+function abrirAba(nome) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === nome));
+  document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a.id === nome));
+  if (nome === "telas") { encaixarPalco(); desenharPainel(); atualizarPrevias(); }
+  if (nome === "editor") { edMarcado = null; desenharEditor(); }
+  if (nome === "biblioteca") { desenharBiblioteca(); desenharWE(); }
+  if (nome === "lancador") desenharBusca();
+  if (nome === "barra") desenharBarra();
+  if (nome === "camadas") desenharCamadas();
+}
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
+$("desfazer").onclick = desfazer;
+$("busca").oninput = desenharBiblioteca;
+$("filtro").onchange = desenharBiblioteca;
+$("importar").onclick = async () => {
+  const r = await chamar("importar");
+  S = r.estado;
+  desenharTudo();
+  if (r.novos.length || r.recusados.length) avisar(`${r.novos.length} importado(s)` + (r.recusados.length ? `, ${r.recusados.length} recusado(s)` : ""));
+};
+$("ed_item").onchange = e => { editando = e.target.value; edMarcado = null; desenharEditor(); };
+$("ed_copia").onclick = async () => {
+  const r = await chamar("duplicar", editando);
+  S = r.estado;
+  editando = r.id;
+  desenharTudo();
+  avisar("Cópia criada.");
+};
+addEventListener("message", mensagem);
+addEventListener("resize", () => { if (S) { encaixarPalco(); if ($("editor").classList.contains("ativa")) desenharEditor(); } });
+addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea,select") || !$("telas").classList.contains("ativa")) return;
+  if (e.key.startsWith("Arrow") || e.key === "Delete" || (e.ctrlKey && e.key === "z")) {
+    e.preventDefault();
+    tecla(e.key, e.shiftKey, e.ctrlKey);
+  }
+});
+let saida;
+function marcarArraste() {
+  document.body.classList.add("arrastando");
+  clearTimeout(saida);
+  saida = setTimeout(() => document.body.classList.remove("arrastando"), 250);
+}
+addEventListener("dragover", e => { e.preventDefault(); marcarArraste(); });
+addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("arrastando"); });
+window.importados = importados;
+// os desenhos (fundos, partes do relógio) e as fontes vêm do mesmo servidor local da cena
+let MIDIA = "";
+const fontesNoPrograma = new Set();
+function familiaNoPrograma(nome) {
+  if (!nome || !nome.startsWith("arquivo:")) return `"${nome || "Segoe UI"}"`;
+  const arquivo = nome.slice(8), apelido = "f_" + arquivo.replace(/\W/g, "_");
+  if (!fontesNoPrograma.has(apelido)) {
+    fontesNoPrograma.add(apelido);
+    new FontFace(apelido, `url("${MIDIA}/fontes/${encodeURIComponent(arquivo)}")`).load()
+      .then(f => document.fonts.add(f)).catch(() => fontesNoPrograma.delete(apelido));
+  }
+  return `"${apelido}","Segoe UI"`;
+}
+const carregarScript = src => new Promise((ok, falha) => document.head.append(el("script", {src, onload: ok, onerror: falha})));
+addEventListener("pywebviewready", async () => {
+  S = await chamar("estado");
+  MIDIA = S.cena_url.split("/cena/")[0];
+  for (const css of ["molduras", "paineis"])
+    document.head.append(el("link", {rel: "stylesheet", href: `${MIDIA}/cena/${css}.css`}));
+  await Promise.all(["animados", "relogio", "vidro", "molduras", "paineis"].map(n => carregarScript(`${MIDIA}/cena/${n}.js`)));
+  desenharTudo();
+});

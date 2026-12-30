@@ -1,0 +1,32 @@
+/* Design "Meia-noite": a paleta nos modos escuro e claro. */
+@font-face{font-family:"Geist";src:url(letras/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(letras/jetbrains-mono.woff2) format("woff2");font-display:swap}
+
+:root{
+  color-scheme:dark;
+  --canvas:#070a1c;--superficie:#0a0e22;--cartao:#111633;--elevado:#161b38;--encaixe:#0e1229;
+  --borda:#222744;--borda-suave:#1a1e36;--borda-forte:#343b63;
+  --tinta:#f3f1eb;--tinta-2:#d2d0ca;--tinta-fraca:#8e8f9a;--tinta-apagada:#5e6172;
+  --veu:rgba(243,241,235,.06);--veu-2:rgba(243,241,235,.11);
+  --destaque:#00a799;--destaque-forte:#008f82;--destaque-texto:#5de0d4;--destaque-veu:rgba(0,167,153,.18);
+  --sobre-destaque:#07091a;
+  --alerta:#ff5b35;--positivo:#4ade80;--aviso:#fbbf24;--negativo:#f87171;
+  --sombra:0 18px 50px rgba(0,0,0,.5);
+
+  --raio-controle:8px;--raio-cartao:12px;--raio-painel:16px;--controle:32px;
+  --fonte:"Geist","Segoe UI",system-ui,sans-serif;
+  --fonte-titulo:"Sora","Geist","Segoe UI",system-ui,sans-serif;
+  --fonte-mono:"JetBrains Mono",Consolas,ui-monospace,monospace;
+  --curva:cubic-bezier(.2,.7,.1,1);
+}
+
+:root[data-tema="claro"]{
+  color-scheme:light;
+  --canvas:#faf9f6;--superficie:#ffffff;--cartao:#ffffff;--elevado:#f4f3ef;--encaixe:#fafaf8;
+  --borda:#e5e4de;--borda-suave:#ecebe6;--borda-forte:#cfcdc4;
+  --tinta:#07091a;--tinta-2:#2e3246;--tinta-fraca:#6a6e7e;--tinta-apagada:#9a9da9;
+  --veu:rgba(7,9,26,.05);--veu-2:rgba(7,9,26,.1);
+  --destaque-texto:#006b60;--destaque-veu:rgba(0,167,153,.1);
+  --positivo:#15803d;--aviso:#b45309;--negativo:#b91c1c;
+  --sombra:0 14px 34px rgba(7,9,26,.14);
+}

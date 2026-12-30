@@ -3,14 +3,9 @@
 <head>
 <meta charset="utf-8">
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#14171e;color:#e8eaf0;font:14px "Segoe UI",sans-serif;user-select:none;cursor:default}
-  body{display:flex;align-items:center;justify-content:center;padding:0 16px;box-sizing:border-box}
-  .hora{font-size:46px;font-weight:300;line-height:1.05;text-align:center}
+  html,body{margin:0;height:100%;overflow:hidden;background:#070a1c;color:#e8eaf0;font:14px "Segoe UI",sans-serif;user-select:none;cursor:default}
+  body{display:flex;align-items:center;padding:0 16px;box-sizing:border-box}
   .fraco{color:#8b94a7;font-size:12px}
-  .medidor{width:100%}
-  .barra{height:6px;background:#262c3a;border-radius:3px;margin:4px 0 10px;overflow:hidden}
-  .barra i{display:block;height:100%;width:0;background:#6e8bff}
-  .rotulo{display:flex;justify-content:space-between}
   img{width:88px;height:88px;border-radius:8px;object-fit:cover;margin-right:12px;background:#222838}
   .info{min-width:0;flex:1}
   .info div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -20,30 +15,13 @@
 </style>
 </head>
 <body>
-<div id="relogio" hidden><div class="hora" id="hora"></div><div class="fraco" id="data"></div></div>
-<div id="sistema" class="medidor" hidden>
-  <div class="rotulo"><span>CPU</span><span id="cpu"></span></div><div class="barra"><i id="cpu_b"></i></div>
-  <div class="rotulo"><span>Memória</span><span id="mem"></span></div><div class="barra"><i id="mem_b"></i></div>
-</div>
 <img id="capa" alt="" hidden>
-<div id="midia" class="info" hidden>
+<div class="info">
   <div id="titulo">Nada tocando</div><div class="fraco" id="artista"></div>
   <button data-a="anterior" title="Anterior">⏮</button><button data-a="tocar" id="tocar" title="Tocar ou pausar">▶</button><button data-a="proxima" title="Próxima">⏭</button>
 </div>
 <script>
 const $ = id => document.getElementById(id);
-function relogio() {
-  const d = new Date();
-  $("hora").textContent = d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
-  $("data").textContent = d.toLocaleDateString("pt-BR", {weekday: "long", day: "numeric", month: "long"});
-}
-async function sistema() {
-  const s = await pywebview.api.sistema();
-  $("cpu").textContent = s.cpu + "%";
-  $("mem").textContent = `${s.usada.toLocaleString("pt-BR")} de ${s.total.toLocaleString("pt-BR")} GB`;
-  $("cpu_b").style.width = s.cpu + "%";
-  $("mem_b").style.width = s.memoria + "%";
-}
 async function midia() {
   const m = await pywebview.api.midia();
   $("titulo").textContent = m ? m.titulo || "Sem título" : "Nada tocando";
@@ -59,13 +37,10 @@ document.querySelectorAll("button").forEach(b => b.onclick = async () => {
   await pywebview.api.comandar(b.dataset.a);
   setTimeout(midia, 400);
 });
-addEventListener("pywebviewready", async () => {
-  const tipo = await pywebview.api.tipo();
-  $(tipo).hidden = false;
-  const atualizar = {relogio, sistema, midia}[tipo];
+addEventListener("pywebviewready", () => {
   const girar = async () => {
-    try { await atualizar(); } catch (e) { console.error(e); }
-    setTimeout(girar, tipo === "relogio" ? 1000 : 1500);
+    try { await midia(); } catch (e) { console.error(e); }
+    setTimeout(girar, 1500);
   };
   girar();
 });

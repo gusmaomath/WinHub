@@ -1,0 +1,28 @@
+TERMOS DE USO DO WINHUB
+
+1. O que é
+O WinHub é um programa gratuito e de código aberto (licença MIT) que personaliza a área de trabalho do Windows: papéis de parede, widgets, barra de tarefas e um lançador.
+
+2. Sem garantia
+O programa é fornecido como está, sem garantia de qualquer tipo. O uso é por sua conta.
+
+3. Seus arquivos
+O que você importa é copiado para a pasta de dados do programa, neste computador. Nada é enviado a servidores do WinHub, que não existem.
+
+4. Uso da internet
+- Atualizações: o programa consulta os releases públicos no GitHub e, se a opção "Atualizar sozinho" estiver ligada, baixa e instala a versão nova. Dá para desligar em Ajustes.
+- Temperatura: se você adicionar o widget e escolher uma cidade, o nome buscado e as coordenadas vão para o serviço Open-Meteo (dados sob licença CC BY 4.0, uso não comercial).
+- Mercado: os widgets de mercado consultam o Banco Central, a AwesomeAPI e o Yahoo Finance, enviando só o código da série, moeda ou ação. Os valores podem chegar com atraso ou errados e não são recomendação de investimento.
+- Buscas na web do lançador e papéis de parede do tipo "página web" acessam os sites correspondentes.
+
+5. Conteúdo de terceiros
+Você é responsável pelos vídeos, imagens, fontes e páginas que usar. Papéis de parede do tipo "página web" executam código de quem os criou; use só os de origem confiável.
+
+6. Fontes incluídas
+As fontes que vêm com o programa são distribuídas sob a licença SIL Open Font License; o texto de cada licença acompanha os arquivos.
+
+7. Barra de tarefas e tela
+As opções de comportamento da barra alteram configurações do próprio Windows. A aba Wallpaper Engine envia mudanças ao programa dele pela linha de comando. Com a busca em "liquid glass", a área da tela atrás dela é capturada na memória só para o efeito e não é gravada nem enviada.
+
+8. Outros programas
+O WinHub não tem vínculo com Wallpaper Engine, Rainmeter, Flow Launcher, TranslucentTB ou Microsoft.
