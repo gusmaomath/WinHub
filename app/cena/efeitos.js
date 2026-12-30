@@ -170,6 +170,80 @@ const Efeitos = (() => {
       }
       c.globalCompositeOperation = "source-over";
     },
+    estrelas(c, l, a, t, e, m) {
+      const r = sorteio(139), n = e.quantidade * 4;
+      c.fillStyle = e.cor;
+      for (let i = 0; i < n; i++) {
+        const x = r() * l, y = r() * a, fase = r() * 6.28, ritmo = .6 + r() * 2;
+        const brilho = Math.pow(Math.max(0, Math.sin(t * ritmo + fase)), 3), s = (1 + r() * 2.2) * e.tamanho / 100 * m;
+        c.globalAlpha = e.opacidade / 100 * brilho;
+        c.fillRect(x - s / 2, y - s / 2, s, s);
+        if (i % 9 === 0) {  // algumas fazem uma cruz de luz
+          c.fillRect(x - s * 3, y - s * .15, s * 6, s * .3);
+          c.fillRect(x - s * .15, y - s * 3, s * .3, s * 6);
+        }
+      }
+    },
+    respingos(c, l, a, t, e, m) {
+      const r = sorteio(149), n = e.quantidade * 2;
+      c.strokeStyle = c.fillStyle = e.cor;
+      for (let i = 0; i < n; i++) {
+        const periodo = .7 + r() * .9, ciclo = t / periodo + r(), k = Math.floor(ciclo), p = ciclo - k;
+        const q = sorteio(1 + (k % 997) * 131 + i);
+        q();
+        const x = q() * l, y = a * (.45 + q() * .55), perto = .35 + (y / a - .45) * 1.2;
+        const raio = (4 + p * 26) * perto * e.tamanho / 100 * m;
+        c.globalAlpha = e.opacidade / 100 * (1 - p) * perto;
+        c.lineWidth = Math.max(.6, 1.6 * m * perto);
+        c.beginPath();
+        c.ellipse(x, y, raio, raio * .32, 0, 0, 6.29);
+        c.stroke();
+        if (p < .35) for (let g = 0, gotas = 2 + Math.floor(q() * 3); g < gotas; g++) {  // as gotas que saltam
+          const lado = (q() - .5) * 2.2, alto = (10 + q() * 22) * perto * m, s = (.5 + q()) * perto * e.tamanho / 100 * m;
+          c.beginPath();
+          c.arc(x + lado * raio, y - Math.sin(p / .35 * Math.PI) * alto, s, 0, 6.29);
+          c.fill();
+        }
+      }
+    },
+    bolhas(c, l, a, t, e, m) {
+      const r = sorteio(151), n = Math.ceil(e.quantidade * .8);
+      c.strokeStyle = c.fillStyle = e.cor;
+      for (let i = 0; i < n; i++) {
+        const fundo = .35 + r() * .65, fase = r() * 6.28, raio = 18 * fundo * e.tamanho / 100 * m;
+        const y = a + raio - volta(r() * a + t * 55 * fundo * m, a + raio * 2);
+        const x = volta(r() * l + Math.sin(t * .9 + fase) * 18 * m, l);
+        c.globalAlpha = e.opacidade / 100 * fundo;
+        c.lineWidth = Math.max(.6, 1.4 * m);
+        c.beginPath();
+        c.arc(x, y, raio, 0, 6.29);
+        c.stroke();
+        c.beginPath();
+        c.arc(x - raio * .35, y - raio * .35, raio * .18, 0, 6.29);
+        c.fill();
+      }
+    },
+    faiscas(c, l, a, t, e, m) {
+      const r = sorteio(157), n = e.quantidade * 2;
+      c.strokeStyle = e.cor;
+      c.lineCap = "round";
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < n; i++) {
+        const ciclo = t * (.7 + r() * .9) + r(), k = Math.floor(ciclo), p = ciclo - k;
+        const q = sorteio(3 + (k % 997) * 173 + i);
+        q();
+        const dir = -Math.PI / 2 + (q() - .5) * 2.4 + e.angulo * Math.PI / 180, v = (220 + q() * 420) * m;
+        const x0 = l * (.5 + (q() - .5) * .08), y0 = a * .82;
+        const ponto = s => [x0 + Math.cos(dir) * v * s, y0 + Math.sin(dir) * v * s + 420 * m * s * s];
+        c.globalAlpha = e.opacidade / 100 * (1 - p);
+        c.lineWidth = 2 * e.tamanho / 100 * m;
+        c.beginPath();
+        c.moveTo(...ponto(Math.max(0, p - .05)));
+        c.lineTo(...ponto(p));
+        c.stroke();
+      }
+      c.globalCompositeOperation = "source-over";
+    },
     granulado(c, l, a, t, e, m) {
       const r = sorteio(131 + Math.floor(t * 24) % 8), n = Math.round(l * a / 900 * e.quantidade / 50);
       c.fillStyle = e.cor;

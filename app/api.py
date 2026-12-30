@@ -56,10 +56,21 @@ def limpar_parte(p):
 
 
 EFEITOS = ("chuva", "neve", "poeira", "vagalumes", "neblina", "luz", "vinheta",
-           "brasas", "folhas", "fumaca", "relampago", "raios", "granulado")
+           "brasas", "folhas", "fumaca", "relampago", "raios", "granulado",
+           "estrelas", "respingos", "bolhas", "faiscas")
+# mexem na própria imagem do fundo (cena/imagem.js)
+EFEITOS_NA_IMAGEM = ("ondulacao", "ondas", "causticas", "balanco", "tremor", "redemoinho", "lente", "cromatica", "desfoque",
+                     "zoom_borrado", "resplendor", "brilho_passa", "cintilar", "iluminacao", "matiz", "pulso", "vhs")
 
 
 def limpar_efeito(e):
+    if e.get("tipo") in EFEITOS_NA_IMAGEM:
+        return {"id": str(e.get("id") or config.novo_id())[:20], "tipo": e["tipo"], "ligado": bool(e.get("ligado", True)),
+                "frente": False, "cor": _cor(e.get("cor")), "forca": _numero(e.get("forca"), 0, 100, 50),
+                "velocidade": _numero(e.get("velocidade"), 0, 300, 100), "escala": _numero(e.get("escala"), 10, 400, 100),
+                "angulo": _numero(e.get("angulo"), -180, 180, 0), "area": _escolha(e.get("area"), ("tudo", "base", "topo", "circulo")),
+                "ax": _numero(e.get("ax"), 0, 100, 50), "ay": _numero(e.get("ay"), 0, 100, 50),
+                "raio": _numero(e.get("raio"), 5, 150, 40), "suave": _numero(e.get("suave"), 0, 100, 30)}
     if e.get("tipo") not in EFEITOS:
         raise ValueError("efeito desconhecido")
     return {"id": str(e.get("id") or config.novo_id())[:20], "tipo": e["tipo"], "ligado": bool(e.get("ligado", True)),
@@ -241,7 +252,7 @@ class Api:
                      zoom=_numero(tela.get("zoom"), 1, 4, 1), px=_numero(tela.get("px"), 0, 100, 50),
                      py=_numero(tela.get("py"), 0, 100, 50),
                      elementos=[limpar_elemento(e) for e in tela.get("elementos", [])[:40]],
-                     efeitos=[limpar_efeito(e) for e in tela.get("efeitos", [])[:8]])
+                     efeitos=[limpar_efeito(e) for e in tela.get("efeitos", [])[:20]])
         self._aplicar()
         return True
 

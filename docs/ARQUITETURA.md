@@ -32,6 +32,7 @@ docs/                 esta documentação
 | `nucleo/sistema` | iniciar com o Windows e desinstalar |
 | `nucleo/tema` | claro ou escuro |
 | `nucleo/idioma` | português, inglês e espanhol: o texto em português é a chave em `idiomas.txt` (`português¦inglês¦espanhol`); as janelas recebem o dicionário por `idioma.js` |
+| `cena/imagem.js` | efeitos WebGL sobre a imagem, o vídeo ou o desenho do fundo |
 | `area/desktop` | monitores, camada atrás dos ícones, tela cheia |
 | `area/papel` | uma janela por monitor mostrando a cena |
 | `area/widgets` | controle de mídia clicável |

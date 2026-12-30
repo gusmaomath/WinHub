@@ -31,6 +31,7 @@ const Animados = (() => {
   const OPCOES = {
     areia: [C("ceu", "Céu", "#1d1a22"), C("fundo", "Fundo", "#0b0a0e"), C("dunas", "Dunas", "#2e2836"), C("brilho", "Luz", "#5c4880"),
       N("graos", "Grãos no ar", 260, 0, 700)],
+    molhada: [C("fundo", "Areia", "#141317"), C("grao", "Grãos claros", "#a5a29c"), N("textura", "Textura", 100, 20, 250)],
     aurora: [C("ceu", "Céu", "#050b1d"), C("horizonte", "Horizonte", "#0b1f2e"), C("cor1", "Luz 1", "#39ef94"), C("cor2", "Luz 2", "#39efe4"),
       C("cor3", "Luz 3", "#b839ef"), N("intensidade", "Intensidade", 100, 10, 300)],
     ondas: [C("cor1", "Cor do alto", "#141a46"), C("cor2", "Cor do meio", "#3b1d5e"), C("cor3", "Cor de baixo", "#7a2d63"),
@@ -50,7 +51,62 @@ const Animados = (() => {
   Object.values(OPCOES).forEach(lista => lista.push(VELOCIDADE));
   const completas = (tema, escolhidas) => ({...Object.fromEntries((OPCOES[tema] || []).map(x => [x.chave, x.padrao])), ...(escolhidas || {})});
 
+  const GRAOS = new Map();  // a textura é desenhada uma vez para cada tamanho e cor
+  function graos(l, a, o) {
+    const chave = [l, a, o.fundo, o.grao, o.textura].join();
+    if (GRAOS.has(chave)) return GRAOS.get(chave);
+    const tela = document.createElement("canvas"), c = tela.getContext("2d");
+    tela.width = l;
+    tela.height = a;
+    // ruído suave sobre uma grade sorteada
+    const r = sorteio(211), grade = Float32Array.from({length: 65536}, r);
+    const ruido = (x, y) => {
+      const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j;
+      const p = (di, dj) => grade[((i + di) & 255) + ((j + dj) & 255) * 256];
+      const s = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v);
+      return (p(0, 0) * (1 - s) + p(1, 0) * s) * (1 - q) + (p(0, 1) * (1 - s) + p(1, 1) * s) * q;
+    };
+    const imagem = c.createImageData(l, a), d = imagem.data, base = hex(o.fundo), grao = hex(o.grao);
+    const m = Math.max(l, a) / 1920, quantia = o.textura / 100;
+    let semente = 12345;
+    const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+    for (let py = 0; py < a; py++) {
+      for (let px = 0; px < l; px++) {
+        const x = px / m, y = py / m;
+        // cristas curtas e tortas, que somem e voltam, subindo um pouco para a direita
+        const torto = (ruido(x / 260, y / 190) - .5) * 80 + (ruido(x / 80, y / 55) - .5) * 24 + (ruido(x / 24, y / 16) - .5) * 8;
+        const volta = ((y + x * .14 + torto) / 58) % 1, fase = volta < 0 ? volta + 1 : volta;
+        const crista = Math.exp(-((fase - .5) ** 2) / .042), sombra = Math.exp(-((fase - .8) ** 2) / .014);
+        const quebra = .4 + ruido(x / 150 + 31, y / 40 + 5) * 1.2;
+        const forte = (.2 + ruido(x / 420 + 9, y / 300) * 1.1) * quebra;  // há trechos quase lisos
+        const luzGeral = .7 + .55 * ruido(x / 900 + 3, y / 700) + x / 8000;
+        // o grão tem uns dois pontos de largura, com um chuvisco fino por cima
+        const granulo = ruido(px / (1.7 * Math.max(m, .6)), py / (1.7 * Math.max(m, .6))) - .5;
+        let v = crista * .095 * forte - sombra * .06 * forte + (granulo * .2 + (acaso() - .5) * .13) * quantia;
+        const ponto = acaso();
+        if (ponto > 1 - (.03 + crista * .13 * forte) * quantia) v += .14 + acaso() ** 3 * .8;  // grãos que pegam a luz
+        if (ponto < .00028 * quantia) v += .5 + acaso() * .7;
+        const n = (py * l + px) * 4;
+        for (let k = 0; k < 3; k++) d[n + k] = base[k] * luzGeral + (v > 0 ? (grao[k] - base[k]) * v : base[k] * v * 4);
+        d[n + 3] = 255;
+      }
+    }
+    c.putImageData(imagem, 0, 0);
+    for (let i = 0; i < 230 * quantia; i++) {  // pedrinhas claras soltas, mais juntas à direita
+      c.fillStyle = rgba(o.grao, .35 + acaso() * .65);
+      c.beginPath();
+      c.arc(l * (i % 3 ? acaso() : .72 + acaso() * .28), acaso() * a, (.6 + acaso() ** 3 * 2.2) * Math.max(m, .5), 0, 6.29);
+      c.fill();
+    }
+    if (GRAOS.size > 3) GRAOS.clear();
+    GRAOS.set(chave, tela);
+    return tela;
+  }
+
   const TEMAS = {
+    molhada(c, l, a, t, o) {
+      if (l && a) c.drawImage(graos(l, a, o), 0, 0);
+    },
     areia(c, l, a, t, o) {
       c.fillStyle = degrade(c, 0, 0, 0, a, [[0, o.ceu], [1, o.fundo]]);
       c.fillRect(0, 0, l, a);
@@ -248,6 +304,9 @@ const Animados = (() => {
     },
   };
 
+  const PARADOS = ["molhada"];  // não se mexem: só redesenham quando mudam
+  let versao = 0;
+
   // cria um canvas que anima sozinho; `pausado()` diz quando parar de gastar processador
   function criar(tema, pausado) {
     const tela = document.createElement("canvas");
@@ -260,14 +319,17 @@ const Animados = (() => {
       const l = tela.clientWidth, a = tela.clientHeight;
       if (!l || !a) return;
       const mudou = tela.width !== l || tela.height !== a;
-      if (ultimo && pausado() && !mudou && !tela.dataset.sujo) return;
+      const parado = PARADOS.includes(tema);
+      if (ultimo && (pausado() || parado) && !mudou && !tela.dataset.sujo) return;
       const o = completas(tema, tela.opcoes);
       if (ultimo && !pausado()) tempo += Math.min(agora - ultimo, 100) / 1000 * (+tela.dataset.velocidade || 1) * o.velocidade / 100;
       delete tela.dataset.sujo;
       ultimo = agora;
       if (mudou) { tela.width = l; tela.height = a; }
       TEMAS[tema](c, l, a, tempo, o);
+      tela.dataset.versao = ++versao;  // quem usa o desenho como textura sabe que ele mudou
     }
+    if (PARADOS.includes(tema)) tela.dataset.parado = "1";
     requestAnimationFrame(quadro);
     return tela;
   }

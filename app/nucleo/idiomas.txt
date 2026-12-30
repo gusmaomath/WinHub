@@ -501,3 +501,46 @@ Vermelho¦Red¦Rojo
 Laranja¦Orange¦Naranja
 Rosa¦Pink¦Rosa
 Ciano¦Cyan¦Cian
+Mexer na imagem¦Change the image¦Modificar la imagen
+Por cima¦On top¦Por encima
+Montar: areia escura com chuva¦Build: dark sand with rain¦Montar: arena oscura con lluvia
+Montar a combinação?¦Build this combination?¦¿Montar la combinación?
+O fundo e as camadas de efeito deste monitor serão trocados. Desfazer volta.¦This monitor's background and effect layers will be replaced. Undo brings them back.¦Se cambiarán el fondo y las capas de efecto de este monitor. Deshacer los recupera.
+Montar¦Build¦Montar
+Cabem até 20 camadas.¦Up to 20 layers.¦Caben hasta 20 capas.
+Areia molhada¦Wet sand¦Arena mojada
+Areia¦Sand¦Arena
+Grãos claros¦Light grains¦Granos claros
+Textura¦Texture¦Textura
+Força¦Strength¦Fuerza
+Onde¦Where¦Dónde
+Imagem toda¦Whole image¦Toda la imagen
+Parte de baixo¦Bottom part¦Parte de abajo
+Parte de cima¦Top part¦Parte de arriba
+Um círculo¦A circle¦Un círculo
+Começa em¦Starts at¦Empieza en
+Borda suave¦Soft edge¦Borde suave
+Direção¦Direction¦Dirección
+Raio¦Radius¦Radio
+Posição horizontal¦Horizontal position¦Posición horizontal
+Posição vertical¦Vertical position¦Posición vertical
+Estrelas piscando¦Twinkling stars¦Estrellas titilando
+Respingos de chuva¦Rain splashes¦Salpicaduras de lluvia
+Bolhas¦Bubbles¦Burbujas
+Faíscas¦Sparks¦Chispas
+Ondulação de água¦Water ripple¦Ondulación de agua
+Reflexos de água¦Water caustics¦Reflejos de agua
+Balanço ao vento¦Sway in the wind¦Balanceo al viento
+Tremor de câmera¦Camera shake¦Temblor de cámara
+Redemoinho¦Twirl¦Remolino
+Lente¦Lens¦Lente
+Ponto de luz¦Point light¦Punto de luz
+Resplendor¦Bloom¦Resplandor
+Cintilar¦Glitter¦Destellos
+Brilho que passa¦Shimmer¦Brillo que pasa
+Pulso de cor¦Color pulse¦Pulso de color
+Tingir¦Tint¦Teñir
+Desfoque radial¦Radial blur¦Desenfoque radial
+Aberração cromática¦Chromatic aberration¦Aberración cromática
+Fita VHS¦VHS tape¦Cinta VHS
+Para mexer na imagem, escolha um fundo da biblioteca: no papel de parede do Windows, em GIFs e em fundos de página estes efeitos não aparecem.¦To change the image, pick a background from the library: these effects do not show on the Windows wallpaper, on GIFs or on web page backgrounds.¦Para modificar la imagen, elige un fondo de la biblioteca: estos efectos no aparecen en el fondo de Windows, en GIF ni en fondos de página web.

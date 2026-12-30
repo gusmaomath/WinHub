@@ -67,7 +67,7 @@ class Pedido(BaseHTTPRequestHandler):
             return self._texto(idioma.script(), "text/javascript; charset=utf-8")
         if resto == "cena.json":
             return self._json(fornecer["cena"](url.query))
-        if resto == "cena" and nome in ("cena.html", "cena.js", "cena.css", "vidro.js", "animados.js", "relogio.js", "efeitos.js", "molduras.js", "molduras.css", "paineis.js", "paineis.css"):
+        if resto == "cena" and nome in ("cena.html", "cena.js", "cena.css", "vidro.js", "animados.js", "relogio.js", "efeitos.js", "imagem.js", "molduras.js", "molduras.css", "paineis.js", "paineis.css"):
             return self._arquivo(CENA / nome)
         if resto == "lib" and nome in _arquivos:
             return self._arquivo(_arquivos[nome])

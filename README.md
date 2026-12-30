@@ -28,7 +28,7 @@ Aplicativos. As atualizações chegam sozinhas (dá para desligar em Ajustes).
 | **Lançador** | `Ctrl + Shift + Espaço`: programas, arquivos, contas, web e comandos do Windows |
 | **⚙ Ajustes** (no cabeçalho) | Idioma (português, inglês ou espanhol), claro ou escuro, cor dos botões, início com o Windows e atualização |
 
-Em **Telas** há também camadas de efeito: chuva, neve, poeira, vaga-lumes, neblina, luz colorida, vinheta, brasas, folhas, fumaça, relâmpago, raios de luz e granulado.
+Em **Telas** há também camadas de efeito: chuva, neve, poeira, vaga-lumes, neblina, luz colorida, vinheta, brasas, folhas, fumaça, relâmpago, raios de luz, granulado, estrelas, respingos, bolhas e faíscas. Outras mexem na própria imagem do fundo (ondulação de água, ondas, tremor, ponto de luz, desfoque, VHS e mais), na imagem toda ou só numa área.
 
 **Widgets:** relógio, temperatura, computador (CPU, memória, NVIDIA, disco, rede, lixeira), mercado, texto, imagem
 e controle de mídia. Cada um tem várias aparências, incluindo vidro líquido e sem fundo; a busca também tem

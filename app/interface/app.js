@@ -459,7 +459,51 @@ function secaoDasLetras(e, aplicar) {
 const EFEITOS = {chuva: ["Chuva", "#b8d4ff"], neve: ["Neve", "#ffffff"], poeira: ["Poeira", "#e8d9ff"],
   vagalumes: ["Vaga-lumes", "#ffe27a"], neblina: ["Neblina", "#c9cfe0"], luz: ["Luz colorida", "#ff4f8e"], vinheta: ["Vinheta", "#000000"],
   brasas: ["Brasas", "#ff8a3d"], folhas: ["Folhas", "#d9822b"], fumaca: ["Fumaça", "#9aa0b4"], relampago: ["Relâmpago", "#dfe8ff"],
-  raios: ["Raios de luz", "#ffe9b0"], granulado: ["Granulado", "#ffffff"]};
+  raios: ["Raios de luz", "#ffe9b0"], granulado: ["Granulado", "#ffffff"], estrelas: ["Estrelas piscando", "#ffffff"],
+  respingos: ["Respingos de chuva", "#cfe0ff"], bolhas: ["Bolhas", "#bfe9ff"], faiscas: ["Faíscas", "#ffc25c"]};
+
+// efeitos que mexem na própria imagem: os controles de cada um, além da força
+const V = ["velocidade", "Velocidade", 0, 300], E = ["escala", "Tamanho", 10, 400], A = ["angulo", "Direção", -180, 180];
+const R = ["raio", "Raio", 5, 150], X = ["ax", "Posição horizontal", 0, 100], Y = ["ay", "Posição vertical", 0, 100];
+const NA_IMAGEM = {
+  ondulacao: {nome: "Ondulação de água", cor: "#ffffff", controles: [V, E, A], usaCor: true},
+  ondas: {nome: "Ondas", controles: [V, E, A]},
+  causticas: {nome: "Reflexos de água", cor: "#9fdcff", controles: [V, E], usaCor: true},
+  balanco: {nome: "Balanço ao vento", controles: [V, E]},
+  tremor: {nome: "Tremor de câmera", controles: [V]},
+  redemoinho: {nome: "Redemoinho", controles: [V, R, X, Y]},
+  lente: {nome: "Lente", controles: [R, X, Y]},
+  iluminacao: {nome: "Ponto de luz", cor: "#009eff", controles: [R, X, Y], usaCor: true, semArea: true},
+  resplendor: {nome: "Resplendor", cor: "#ffffff", controles: [E], usaCor: true},
+  cintilar: {nome: "Cintilar", cor: "#ffffff", controles: [V, E], usaCor: true},
+  brilho_passa: {nome: "Brilho que passa", cor: "#ffffff", controles: [V, E, A], usaCor: true},
+  pulso: {nome: "Pulso de cor", cor: "#ffffff", controles: [V], usaCor: true},
+  matiz: {nome: "Tingir", cor: "#00a799", controles: [], usaCor: true},
+  desfoque: {nome: "Desfoque", controles: [E]},
+  zoom_borrado: {nome: "Desfoque radial", controles: [X, Y]},
+  cromatica: {nome: "Aberração cromática", controles: [A]},
+  vhs: {nome: "Fita VHS", controles: [V]},
+};
+const novaNaImagem = (tipo, extra) => ({id: novoId(), tipo, ligado: true, frente: false, cor: NA_IMAGEM[tipo].cor || "#ffffff", forca: 50,
+  velocidade: 100, escala: 100, angulo: 0, area: "tudo", ax: 50, ay: 50, raio: 40, suave: 30, ...extra});
+const novaPorCima = (tipo, extra) => ({id: novoId(), tipo, ligado: true, frente: tipo === "chuva", cor: EFEITOS[tipo][1], opacidade: 60,
+  quantidade: 50, velocidade: 100, tamanho: 100, angulo: 10, ...extra});
+const nomeDoEfeito = tipo => NA_IMAGEM[tipo] ? NA_IMAGEM[tipo].nome : EFEITOS[tipo][0];
+
+// combinação pronta: areia escura molhada sob chuva, com uma luz de cor diferente em cada monitor
+async function montarAreiaComChuva() {
+  const cor = ["#009eff", "#ff4f8e"][S.monitores.findIndex(m => m.id === monitor) % 2] || "#009eff";
+  if ((S.telas[monitor].efeitos || []).length &&
+      !await perguntar("Montar a combinação?", "O fundo e as camadas de efeito deste monitor serão trocados. Desfazer volta.", "Montar")) return;
+  mudarTela(t => {
+    t.fundo = "inc_molhada";
+    t.efeitos = [novaNaImagem("ondulacao", {forca: 45, velocidade: 50, escala: 100}), novaNaImagem("iluminacao", {cor, forca: 55, raio: 60, ay: 45}),
+      novaNaImagem("desfoque", {forca: 45, area: "topo", ay: 30, suave: 40}),
+      novaPorCima("estrelas", {opacidade: 55, quantidade: 30, velocidade: 60, tamanho: 80}),
+      novaPorCima("respingos", {opacidade: 60, quantidade: 45, tamanho: 130}),
+      novaPorCima("chuva", {opacidade: 30, quantidade: 30, angulo: 6})];
+  });
+}
 function secaoDeEfeitos(t) {
   const lista = t.efeitos || [];
   const mudar = (funcao, redesenhar = true) => mudarTela(tela => { tela.efeitos = tela.efeitos || []; funcao(tela.efeitos); }, redesenhar);
@@ -468,25 +512,39 @@ function secaoDeEfeitos(t) {
     const liga = el("input", {type: "checkbox", checked: c.ligado});
     liga.onchange = () => mudar(l => l[n].ligado = liga.checked);
     const mover = d => mudar(l => l.splice(n + d, 0, ...l.splice(n, 1)));
-    const bloco = el("div", {classe: "parte"}, el("div", {classe: "parte-topo"}, liga, el("b", {textContent: EFEITOS[c.tipo][0]}),
+    const bloco = el("div", {classe: "parte"}, el("div", {classe: "parte-topo"}, liga, el("b", {textContent: nomeDoEfeito(c.tipo)}),
       el("button", {textContent: "↑", disabled: !n, onclick: () => mover(-1)}),
       el("button", {textContent: "↓", disabled: n === lista.length - 1, onclick: () => mover(1)}),
       el("button", {textContent: "✕", onclick: () => mudar(l => l.splice(n, 1))})));
-    if (c.ligado) bloco.append(secao("Ajustar: " + EFEITOS[c.tipo][0],
+    const d = NA_IMAGEM[c.tipo];
+    if (c.ligado && d) bloco.append(secao("Ajustar: " + d.nome,
+      ajuste("Força", "forca", 0, 100), d.usaCor ? seletorDeCor("Cor", c.cor, v => mudar(l => l[n].cor = v, false)) : null,
+      ...d.controles.map(([chave, rotulo, min, max]) => ajuste(rotulo, chave, min, max)),
+      ...(d.semArea ? [] : [
+        escolha("Onde", [["tudo", "Imagem toda"], ["base", "Parte de baixo"], ["topo", "Parte de cima"], ["circulo", "Um círculo"]], c.area,
+          v => mudar(l => l[n].area = v)),
+        c.area === "base" || c.area === "topo" ? ajuste("Começa em", "ay", 0, 100) : null,
+        ...(c.area === "circulo" ? [R, X, Y].filter(x => !d.controles.includes(x)).map(([k, t, min, max]) => ajuste(t, k, min, max)) : []),
+        c.area !== "tudo" ? ajuste("Borda suave", "suave", 0, 100) : null])));
+    else if (c.ligado) bloco.append(secao("Ajustar: " + EFEITOS[c.tipo][0],
       marca("Na frente dos widgets", c.frente, v => mudar(l => l[n].frente = v)),
       seletorDeCor("Cor", c.cor, v => mudar(l => l[n].cor = v, false)),
       ajuste("Opacidade", "opacidade", 0, 100), ajuste("Quantidade", "quantidade", 1, 100),
       ajuste("Velocidade", "velocidade", 10, 300), ajuste("Tamanho", "tamanho", 20, 300), ajuste("Inclinação", "angulo", -45, 45)));
     return bloco;
   });
+  const semImagem = lista.some(c => NA_IMAGEM[c.tipo]) && !["imagem", "video", "animado"].includes(item(t.fundo)?.tipo) || /\.gif($|\?)/i.test(item(t.fundo)?.url || "");
   return [el("h3", {textContent: "Camadas de efeito"}), ...blocos,
-    escolha("Adicionar", [["", "Escolha…"], ...Object.entries(EFEITOS).map(([v, [n]]) => [v, n])], "", v => {
-      if (!v) return;
-      if (lista.length >= 8) return avisar("Cabem até 8 camadas.");
-      abertas.add("Ajustar: " + EFEITOS[v][0]);
-      mudar(l => l.push({id: novoId(), tipo: v, ligado: true, frente: v === "chuva", cor: EFEITOS[v][1], opacidade: 60,
-        quantidade: 50, velocidade: 100, tamanho: 100, angulo: 10}));
-    })];
+    semImagem ? texto("Para mexer na imagem, escolha um fundo da biblioteca: no papel de parede do Windows, em GIFs e em fundos de página estes efeitos não aparecem.") : null,
+    ...[["Mexer na imagem", Object.entries(NA_IMAGEM).map(([v, d]) => [v, d.nome]), novaNaImagem],
+      ["Por cima", Object.entries(EFEITOS).map(([v, [n]]) => [v, n]), novaPorCima]].map(([rotulo, opcoes, nova]) =>
+      escolha(rotulo, [["", "Escolha…"], ...opcoes], "", v => {
+        if (!v) return;
+        if (lista.length >= 20) return avisar("Cabem até 20 camadas.");
+        abertas.add("Ajustar: " + nomeDoEfeito(v));
+        mudar(l => l.push(nova(v)));
+      })),
+    el("div", {classe: "botoes"}, botao("Montar: areia escura com chuva", montarAreiaComChuva))];
 }
 
 function propriedades(e, aplicar, remover, redesenhar) {

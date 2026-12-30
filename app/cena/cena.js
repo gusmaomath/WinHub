@@ -202,6 +202,7 @@ function aplicar(nova) {
   if (!arrastando) desenharElementos();
   for (const [id, frente] of [["efeitos_atras", false], ["efeitos_frente", true]])
     Efeitos.definir($(id), (cena.efeitos || []).filter(e => !!e.frente === frente), () => pausado);
+  Imagem.definir($("fundo"), cena.efeitos || [], () => pausado);
   buscar();
 }
 

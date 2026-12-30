@@ -35,7 +35,7 @@ ESTILOS_BUSCA = {
     "nenhum": _estilo("#070a1c", 60, transparente=True)}
 # fundos animados que vêm com o programa (desenhados na própria cena, sem arquivo)
 INCLUIDOS = [{"id": "inc_" + c, "nome": n, "tipo": "animado", "arquivo": c, "ajustes": {}, "camadas": []}
-             for c, n in (("areia", "Areia negra"), ("aurora", "Aurora"), ("ondas", "Ondas"),
+             for c, n in (("molhada", "Areia negra"), ("areia", "Dunas"), ("aurora", "Aurora"), ("ondas", "Ondas"),
                           ("estrelas", "Céu estrelado"), ("bolhas", "Luzes suaves"), ("horizonte", "Horizonte neon"),
                           ("particulas", "Partículas"), ("bandeira", "Bandeira"), ("helice", "Hélice"), ("tunel", "Túnel"))]
 # sem fundo próprio: o que já estiver na área de trabalho continua aparecendo, e o WinHub só desenha por cima
