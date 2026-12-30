@@ -15,7 +15,7 @@ from pathlib import Path
 
 PASTA = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 INSTALADOR = "WinHub-Instalar.exe"
-_cache = {"quando": 0.0, "release": None}
+_cache = {"quando": 0.0, "release": None, "motivo": ""}
 
 
 def versao():
@@ -37,14 +37,22 @@ def _pedir(url, prazo=15):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "WinHub"}), timeout=prazo)
 
 
+def _motivo(erro):
+    cabecalhos = getattr(erro, "headers", None)
+    if getattr(erro, "code", 0) in (403, 429) and cabecalhos and cabecalhos.get("X-RateLimit-Remaining") == "0":
+        volta = time.strftime("%H:%M", time.localtime(int(cabecalhos.get("X-RateLimit-Reset", time.time()))))
+        return f"O GitHub limitou as consultas desta internet. Tente de novo depois das {volta}."
+    return "Não consegui falar com o GitHub. Confira a internet e tente de novo."
+
+
 def ultimo_release(repo, agora=False):
     if agora or time.time() - _cache["quando"] > 3600:  # sozinho, no máximo uma consulta por hora
         _cache["quando"] = time.time()
         try:
             with _pedir(f"https://api.github.com/repos/{repo}/releases/latest") as r:
                 _cache["release"] = json.loads(r.read(2_000_000))
-        except (urllib.error.URLError, TimeoutError, ValueError, OSError):
-            _cache["release"] = None
+        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as erro:
+            _cache.update(release=None, motivo=_motivo(erro))
     return _cache["release"]
 
 
@@ -52,7 +60,7 @@ def situacao(agora=False):
     atual, repo = versao()
     release = ultimo_release(repo, agora) if repo else None
     nova = str(release.get("tag_name", "")) if release else ""
-    return {"consultou": release is not None, "atual": atual,
+    return {"consultou": release is not None, "atual": atual, "motivo": _cache["motivo"],
             "nova": nova.lstrip("vV") if numeros(nova) > numeros(atual) else ""}
 
 

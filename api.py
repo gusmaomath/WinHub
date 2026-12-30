@@ -455,7 +455,7 @@ class Api:
     def procurar_atualizacao(self):
         s = atualizacao.situacao(agora=True)
         if not s["consultou"]:
-            raise ValueError("não consegui falar com o GitHub")
+            return s["motivo"]
         if not s["nova"]:
             return "Você já está na versão mais nova."
         if not sistema.INSTALADO:
