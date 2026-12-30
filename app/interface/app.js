@@ -32,6 +32,15 @@ const copia = v => JSON.parse(JSON.stringify(v));
 const novoId = () => Math.random().toString(16).slice(2, 12);
 const item = id => S.biblioteca.find(i => i.id === id);
 
+// Confirmação padrão: título, frase e dois botões. Devolve true só no botão da direita.
+function perguntar(titulo, frase, ok = "Confirmar", perigo = false) {
+  const d = el("dialog", {}, el("form", {method: "dialog"}, el("h2", {textContent: titulo}), el("p", {classe: "fraco", textContent: frase}),
+    el("div", {classe: "dialogo-botoes"}, el("button", {value: "nao", textContent: "Cancelar"}),
+      el("button", {value: "sim", textContent: ok, classe: perigo ? "perigo" : "primario"}))));
+  document.body.append(d);
+  d.showModal();
+  return new Promise(fim => d.onclose = () => { d.remove(); fim(d.returnValue === "sim"); });
+}
 function campo(rotulo, controle) { return el("div", {classe: "campo"}, el("span", {textContent: rotulo}), controle); }
 function faixa(rotulo, valor, min, max, passo, aoMudar) {
   const i = el("input", {type: "range", min, max, step: passo});
@@ -677,7 +686,7 @@ function desenharBiblioteca() {
           abrirAba("editor");
         })] : [botao("Editar", () => { editando = i.id; abrirAba("editor"); }),
         botao("Excluir", async () => {
-          if (!confirm(`Excluir "${i.nome}" da biblioteca?`)) return;
+          if (!await perguntar("Excluir da biblioteca?", `"${i.nome}" será apagado.`, "Excluir", true)) return;
           S = await chamar("excluir", i.id);
           desenharTudo();
         }, "perigo")]))))) : [el("p", {classe: "fraco", textContent: "Nada encontrado."})]));
@@ -894,77 +903,78 @@ function desenharBusca() {
 let B = null, barraTempo = null;
 const rgbaDe = (cor, a) => `rgba(${[1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)).join()},${a})`;
 function previaDaBarra() {
-  const tela = (nome, estado, janela) => {
+  for (const [onde, janela] of [["area", false], ["janela", true]]) {
+    const alvo = $("previa_" + onde);
+    if (!alvo) continue;
+    const estado = B.ajustes[onde], ligado = B.ajustes.ligado;
     const barraMini = el("div", {classe: "mini-barra"}, el("div", {classe: "icones"}, el("i"), el("i"), el("i"), el("i"), el("i")), el("span", {textContent: "14:32"}));
-    const ligado = B.ajustes.ligado && !B.ajustes.transparente;
-    barraMini.style.background = `linear-gradient(${rgbaDe(estado.cor, ligado ? estado.forca / 100 * .5 : 0)},${rgbaDe(estado.cor, ligado ? estado.forca / 100 * .5 : 0)}),#1c1c1f`;
+    const tom = rgbaDe(estado.cor, ligado ? estado.forca / 100 * .5 : 0);
+    barraMini.style.background = `linear-gradient(${tom},${tom}),#1c1c1f`;
     barraMini.style.opacity = ligado ? estado.opacidade / 100 : 1;
-    if (B.ajustes.ligado && B.ajustes.transparente) barraMini.style.background = "transparent";
     if (ligado) Object.assign(barraMini.style, {left: (estado.margem_x || 0) / 4 + "px", right: (estado.margem_x || 0) / 4 + "px",
       bottom: (estado.margem_y || 0) + "px", borderRadius: (estado.raio || 0) + "px"});
-    const t = el("div", {classe: "mini-tela"}, janela ? el("div", {classe: "mini-janela", textContent: "Janela maximizada"}) : "", barraMini);
+    alvo.replaceChildren(janela ? el("div", {classe: "mini-janela", textContent: "Janela maximizada"}) : "", barraMini);
     const fundo = fundoDaPrevia();
-    if (fundo) t.style.backgroundImage = `url("${fundo}")`;
-    return el("div", {}, el("h3", {textContent: nome}), t);
-  };
-  const grade = el("div", {classe: "cartoes"}, tela("Área de trabalho", B.ajustes.area), tela("Com janela maximizada", B.ajustes.janela, true));
-  $("barra_previa").className = "";
-  $("barra_previa").replaceChildren(grade);
+    if (fundo) alvo.style.backgroundImage = `url("${fundo}")`;
+  }
 }
 function mudarBarra() {
   previaDaBarra();
   clearTimeout(barraTempo);
   barraTempo = setTimeout(() => chamar("barra_salvar", B.ajustes), 150);
 }
+function cartaoLargo(titulo, ...partes) {
+  const c = cartao(titulo, el("div", {classe: "duas"}, ...partes));
+  c.classList.add("largo");
+  return c;
+}
 async function desenharBarra(novo) {
   B = novo || await chamar("barra_estado");
   const a = B.ajustes, w = B.windows;
-  previaDaBarra();
-  const grupo = (titulo, estado) => cartao(titulo,
-    faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(); }),
-    faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(); }),
-    faixa("Flutuar (folga em cima e embaixo)", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(); }),
-    faixa("Encurtar os lados", estado.margem_x || 0, 0, 600, 5, v => { estado.margem_x = v; mudarBarra(); }),
-    seletorDeCor("Cor", estado.cor, v => { estado.cor = v; if (!estado.forca) estado.forca = 60; mudarBarra(); }),
-    faixa("Força da cor", estado.forca, 0, 100, 1, v => { estado.forca = v; mudarBarra(); }));
+  const grupo = (titulo, onde) => {
+    const estado = a[onde];
+    return cartao(titulo,
+      el("div", {classe: "mini-tela", id: "previa_" + onde}),
+      faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(); }),
+      faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(); }),
+      faixa("Folga em cima e embaixo", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(); }),
+      faixa("Encurtar os lados", estado.margem_x || 0, 0, 600, 5, v => { estado.margem_x = v; mudarBarra(); }),
+      seletorDeCor("Cor", estado.cor, v => { estado.cor = v; if (!estado.forca) estado.forca = 60; mudarBarra(); }),
+      faixa("Força da cor", estado.forca, 0, 100, 1, v => { estado.forca = v; mudarBarra(); }));
+  };
   const windows = (rotulo, nome, opcoes) => escolha(rotulo, opcoes, String(w[nome]), async v => {
     desenharBarra(await chamar("barra_opcao", nome, +v).catch(() => null));
   });
   const simNao = [["0", "Não"], ["1", "Sim"]];
+  const estilos = [["Normal", {opacidade: 100, forca: 0, raio: 0, margem_x: 0, margem_y: 0}],
+    ["Ilha flutuante", {opacidade: 92, forca: 0, raio: 18, margem_x: 0, margem_y: 3}],
+    ["Discreta", {opacidade: 35, forca: 0, raio: 0, margem_x: 0, margem_y: 0}]];
   const transparente = a.ligado && a.transparente;
   $("barra_opcoes").replaceChildren(...[
-    cartao("Totalmente transparente",
-      B.translucenttb_instalado
-        ? marca("Barra invisível, só os ícones", transparente, v => {
-            a.transparente = v;
-            if (v) a.ligado = true;
-            mudarBarra();
-            desenharBarra(B);
-          })
-        : texto("Instale o TranslucentTB (grátis, na Microsoft Store) para usar este modo."),
-      transparente && B.translucenttb_instalado && !B.translucenttb
-        ? el("div", {classe: "alerta"}, "O TranslucentTB está fechado, por isso a barra não está transparente.",
-            el("div", {classe: "botoes"}, botao("Abrir o TranslucentTB", async () => desenharBarra(await chamar("barra_abrir_translucenttb")))))
-        : null,
-      texto("No Windows 11 só dá para limpar o fundo da barra por dentro do Explorer. O WinHub abre o TranslucentTB para isso (deixe o modo “Clear” nele, que é o padrão) e não mexe na barra por cima.")),
-    transparente ? null : cartao("Efeito", marca("Controlar a barra", a.ligado, v => { a.ligado = v; mudarBarra(); }),
-      texto("No Windows 11 a opacidade vale para a barra inteira, ícones juntos. A cor aparece suave. Transparência só do fundo e desfoque o Windows 11 não deixa outro programa aplicar sem injetar código no Explorer."),
-      faixa("Opacidade com o mouse em cima (0 = não muda)", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
-      texto("Encurtar os lados corta o que estiver nas pontas, como o relógio. Arredondar e encurtar funcionam melhor com os ícones no centro."),
-      el("div", {classe: "segmentos cheio"}, ...[["Normal", {opacidade: 100, forca: 0, raio: 0, margem_x: 0, margem_y: 0}],
-        ["Ilha flutuante", {opacidade: 92, forca: 0, raio: 18, margem_x: 0, margem_y: 3}],
-        ["Discreta", {opacidade: 35, forca: 0, raio: 0, margem_x: 0, margem_y: 0}]].map(([nome, p]) => botao(nome, () => {
-          a.ligado = true;
-          Object.assign(a.area, p);
-          Object.assign(a.janela, p);
-          a.passar = nome === "Discreta" ? 100 : 0;
-          mudarBarra();
-          desenharBarra(B);
-        }, a.ligado && Object.keys(p).every(k => a.area[k] === p[k]) ? "ativo" : ""))),
-      el("div", {classe: "botoes"}, botao("Copiar da área de trabalho para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
-    transparente ? null : grupo("Na área de trabalho", a.area),
-    transparente ? null : grupo("Com janela maximizada", a.janela),
-    cartao("Comportamento do Windows",
+    cartaoLargo("Fundo transparente",
+      marca("Só os ícones, sem o fundo", transparente, async v => {
+        a.transparente = v;
+        if (v) a.ligado = true;
+        clearTimeout(barraTempo);
+        desenharBarra(await chamar("barra_salvar", a));
+      }),
+      texto("O WinHub carrega um componente próprio dentro do Explorer. Ao fechar o programa, o fundo volta."),
+      B.aviso ? el("div", {classe: "alerta largo", textContent: B.aviso}) : null),
+    transparente ? null : cartaoLargo("Efeito",
+      marca("Controlar a barra", a.ligado, v => { a.ligado = v; mudarBarra(); }),
+      faixa("Opacidade com o mouse em cima", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
+      campo("Estilo pronto", el("div", {classe: "segmentos"}, ...estilos.map(([nome, p]) => botao(nome, () => {
+        a.ligado = true;
+        Object.assign(a.area, p);
+        Object.assign(a.janela, p);
+        a.passar = nome === "Discreta" ? 100 : 0;
+        mudarBarra();
+        desenharBarra(B);
+      }, a.ligado && Object.keys(p).every(k => a.area[k] === p[k]) ? "ativo" : "")))),
+      campo("Área de trabalho e janela iguais", botao("Copiar para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
+    transparente ? null : grupo("Na área de trabalho", "area"),
+    transparente ? null : grupo("Com janela maximizada", "janela"),
+    cartaoLargo("Comportamento do Windows",
       windows("Ícones", "alinhamento", [["0", "À esquerda"], ["1", "No centro"]]),
       windows("Pesquisa", "pesquisa", [["0", "Escondida"], ["1", "Só ícone"], ["2", "Caixa"], ["3", "Ícone e texto"]]),
       windows("Visão de tarefas", "visao_tarefas", simNao),
@@ -979,8 +989,9 @@ async function desenharBarra(novo) {
       windows("“Finalizar tarefa” no botão direito", "finalizar", simNao),
       windows("Cor de destaque na barra", "cor_destaque", simNao),
       windows("Tema do Windows", "tema_claro", [["0", "Escuro"], ["1", "Claro"]]),
-      windows("Efeitos de transparência", "transparencia", simNao),
-      texto("Estas opções são as do próprio Windows e continuam valendo com o WinHub fechado."))].filter(Boolean));
+      windows("Efeitos de transparência", "transparencia", simNao)),
+    Object.assign(texto("A opacidade vale para a barra inteira, ícones juntos. Encurtar os lados corta o que estiver nas pontas. As opções do Windows continuam valendo com o WinHub fechado."), {className: "fraco largo"})].filter(Boolean));
+  previaDaBarra();
 }
 
 // ---------- camadas do Wallpaper Engine ----------
@@ -1026,7 +1037,12 @@ function desenharAjustes() {
     cartao("Atualização", texto("Versão " + S.versao), marca("Atualizar sozinho", S.autoatualizar, v => opcao("autoatualizar", v)),
       botao("Procurar atualizações", async () => {
         aviso.textContent = "procurando…";
-        aviso.textContent = await chamar("procurar_atualizacao").catch(() => "");
+        const u = await chamar("procurar_atualizacao").catch(() => null);
+        aviso.textContent = u ? u.texto : "";
+        if (!u || !u.nova || !u.pode_instalar) return;
+        if (!await perguntar(`Versão ${u.nova} disponível`, `Você está na ${u.atual}. Atualizar agora? O WinHub fecha e abre de novo sozinho.`, "Atualizar")) return;
+        aviso.textContent = "baixando a atualização…";
+        aviso.textContent = await chamar("atualizar_agora").catch(() => "") || "";
       }), aviso),
     cartao("Privacidade", texto("Seus arquivos e ajustes ficam na pasta dados, neste computador."),
       texto("A internet é usada para atualizações, para o clima da cidade escolhida (Open-Meteo, CC BY 4.0), para as cotações dos widgets de mercado e nas buscas que você pedir."),
@@ -1038,7 +1054,7 @@ function desenharAjustes() {
 let dormindo = false;
 window.dormir = () => {
   dormindo = true;
-  for (const id of ["palco", "ed_moldura", "itens", "we", "lanc_previa", "barra_previa", "we_camadas"]) $(id).replaceChildren();
+  for (const id of ["palco", "ed_moldura", "itens", "we", "lanc_previa", "barra_opcoes", "we_camadas"]) $(id).replaceChildren();
   quadroBusca = null;
   delete $("palco").dataset.assinatura;
   quadros.clear();

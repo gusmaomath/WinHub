@@ -338,22 +338,13 @@ class Api:
 
     def barra_estado(self):
         return {"ajustes": self._cfg.dados["barra"], "windows": barra.comportamento(),
-                "translucenttb": barra.translucenttb_aberto(),
-                "translucenttb_instalado": bool(barra.translucenttb_pacote())}
+                "aviso": self._barra.aviso if self._barra else ""}
 
     def barra_salvar(self, ajustes):
         self._cfg.dados["barra"] = limpar_barra(ajustes)
         self._cfg.salvar()
-        d = self._cfg.dados["barra"]
-        if d["ligado"] and d["transparente"]:
-            barra.abrir_translucenttb()
         if self._barra:
             self._barra.aplicar()
-        return True
-
-    def barra_abrir_translucenttb(self):
-        barra.abrir_translucenttb()
-        time.sleep(2)
         return self.barra_estado()
 
     def barra_opcao(self, nome, valor):
@@ -453,13 +444,20 @@ class Api:
         return self.estado()
 
     def procurar_atualizacao(self):
+        """Só consulta. Instalar é outro pedido, depois de a pessoa confirmar."""
         s = atualizacao.situacao(agora=True)
         if not s["consultou"]:
-            return s["motivo"]
-        if not s["nova"]:
-            return "Você já está na versão mais nova."
-        if not sistema.INSTALADO:
-            return f"Há a versão {s['nova']}."
+            texto = s["motivo"]
+        elif not s["nova"]:
+            texto = "Você já está na versão mais nova."
+        else:
+            texto = f"Há a versão {s['nova']}."
+        return {"texto": texto, "atual": s["atual"], "nova": s["nova"], "pode_instalar": sistema.INSTALADO}
+
+    def atualizar_agora(self):
+        s = atualizacao.situacao()
+        if not s["nova"] or not sistema.INSTALADO:
+            return "Não há o que instalar."
         if not atualizacao.instalar(self._atualizar):
             return f"A versão {s['nova']} já está sendo baixada."
         return f"Instalando a versão {s['nova']}…"

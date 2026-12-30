@@ -4,15 +4,14 @@ No Windows 11 o fundo da barra é desenhado por uma camada do Explorer que fica 
 antigo de composição: a cor aparece fraca e "transparente"/"desfoque" não têm efeito. Não injetamos
 código no Explorer. A opacidade da barra inteira funciona.
 """
-import os
-from pathlib import Path
 import ctypes
-import subprocess
 import threading
+import time
 import winreg
 from ctypes import wintypes as w
 
-from area import desktop
+from area import barra_nativa, desktop
+from nucleo.config import DADOS
 
 _u = ctypes.WinDLL("user32")
 _shell = ctypes.WinDLL("shell32")
@@ -128,26 +127,6 @@ def definir(nome, novo):
     _u.SendMessageTimeoutW(0xFFFF, 0x001A, 0, assunto, 2, 1000, None)
 
 
-def translucenttb_aberto():
-    saida = subprocess.run(["tasklist", "/FI", "IMAGENAME eq TranslucentTB.exe", "/NH"], capture_output=True,
-                           creationflags=0x08000000).stdout
-    return b"TranslucentTB.exe" in saida
-
-
-def translucenttb_pacote():
-    """Nome do pacote do TranslucentTB da loja, se estiver instalado."""
-    base = Path(os.environ.get("LOCALAPPDATA", "")) / "Packages"
-    return next((p.name for p in base.glob("*TranslucentTB*")), "")
-
-
-def abrir_translucenttb():
-    """No Windows 11 só quem injeta código no Explorer consegue limpar o fundo da barra: deixamos isso com o TranslucentTB."""
-    pacote = translucenttb_pacote()
-    if pacote and not translucenttb_aberto():
-        subprocess.Popen(["explorer.exe", rf"shell:AppsFolder\{pacote}!TranslucentTB"])
-    return bool(pacote)
-
-
 def _forma(hwnd, raio, margem_x, margem_y):
     """Recorta a barra: cantos redondos e folga nas bordas. Tudo zero devolve a barra inteira."""
     if not (raio or margem_x or margem_y):
@@ -176,17 +155,42 @@ class Barra:
         self.feito = {}  # (barra, o que) -> valor que pusemos, para não repetir e para devolver como estava
         self.cobertos = set()
         self.trava = threading.Lock()
+        self.nativa = barra_nativa.Transparencia(DADOS / "barra", lambda: self._injetando(True))
+        self.aviso = ""
+
+    def _injetando(self, sim):
+        if bool(self.config.dados.get("barra_injetando")) != sim:
+            self.config.dados["barra_injetando"] = sim
+            self.config.salvar()
+
+    def _transparencia(self, ligar):
+        """Devolve True se o fundo está por conta da nossa DLL."""
+        try:
+            self.nativa.ajustar(ligar)
+        except barra_nativa.ExplorerCaiu as erro:
+            print(f"barra: {erro}", flush=True)
+            self.aviso = str(erro)
+            self.config.dados["barra"]["transparente"] = False
+            self.config.salvar()
+            ligar = False
+        else:
+            if ligar:
+                self.aviso = self.nativa.erro
+        if not ligar or time.time() - self.nativa.quando >= 30:
+            self._injetando(False)  # passou do período arriscado
+        return ligar
 
     def iniciar(self):
+        if self.config.dados.get("barra_injetando"):  # fechou no meio do carregamento: não tenta de novo sozinho
+            self.config.dados["barra"]["transparente"] = False
+            self.aviso = "A barra transparente foi desligada porque algo fechou logo depois de ligá-la."
+            self._injetando(False)
         if self.config.dados.get("barra_mudada"):  # o programa fechou de repente: devolve a barra
             for hwnd in barras():
                 _opacidade(hwnd, 100)
                 _cor(hwnd, "#000000", 0)
                 _forma(hwnd, 0, 0, 0)
             self._marcar(False)
-        ajustes = self.config.dados["barra"]
-        if ajustes["ligado"] and ajustes.get("transparente"):
-            abrir_translucenttb()
         threading.Thread(target=self._vigiar, daemon=True).start()
 
     def _marcar(self, mudada):
@@ -208,8 +212,8 @@ class Barra:
     def aplicar(self, olhar_janelas=True):
         with self.trava:
             ajustes = self.config.dados["barra"]
-            # no modo transparente não encostamos na barra: recorte, cor ou opacidade atrapalhariam o efeito
-            if not ajustes["ligado"] or ajustes.get("transparente") or self.saindo.is_set():
+            ligada = ajustes["ligado"] and not self.saindo.is_set()
+            if self._transparencia(bool(ligada and ajustes.get("transparente"))) or not ligada:
                 return self._restaurar()
             if olhar_janelas:
                 self.cobertos = desktop.monitores_cobertos()
@@ -246,6 +250,8 @@ class Barra:
     def parar(self):
         self.saindo.set()
         with self.trava:
+            self.nativa.soltar()
+            self._injetando(False)
             self._restaurar()
 
     def _vigiar(self):

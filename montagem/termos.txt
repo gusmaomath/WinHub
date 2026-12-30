@@ -22,7 +22,7 @@ Você é responsável pelos vídeos, imagens, fontes e páginas que usar. Papéi
 As fontes que vêm com o programa são distribuídas sob a licença SIL Open Font License; o texto de cada licença acompanha os arquivos.
 
 7. Barra de tarefas e tela
-As opções de comportamento da barra alteram configurações do próprio Windows. A aba Wallpaper Engine envia mudanças ao programa dele pela linha de comando. Com a busca em "liquid glass", a área da tela atrás dela é capturada na memória só para o efeito e não é gravada nem enviada.
+As opções de comportamento da barra alteram configurações do próprio Windows. O fundo transparente carrega um componente do WinHub dentro do Explorer do Windows, que permanece lá até o Explorer reiniciar. A aba Wallpaper Engine envia mudanças ao programa dele pela linha de comando. Com a busca em "liquid glass", a área da tela atrás dela é capturada na memória só para o efeito e não é gravada nem enviada.
 
 8. Outros programas
-O WinHub não tem vínculo com Wallpaper Engine, Rainmeter, Flow Launcher, TranslucentTB ou Microsoft.
+O WinHub não tem vínculo com Wallpaper Engine, Rainmeter, Flow Launcher ou Microsoft.

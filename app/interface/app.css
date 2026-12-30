@@ -72,7 +72,7 @@ aside{width:320px;flex:none;border-left:1px solid var(--borda-suave);background:
 .segmentos.cheio{margin-top:10px}
 .segmentos.cheio button{flex:1;min-height:28px}
 
-.rolagem{flex:1;overflow:auto;padding:16px 24px 32px}
+.rolagem{flex:1;overflow:auto;padding:16px 24px 32px;container-type:inline-size}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:12px}
 .item{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-cartao);overflow:hidden;transition:border-color .15s,transform .2s var(--curva)}
 .item:hover{transform:translateY(-2px);border-color:var(--borda-forte)}
@@ -80,7 +80,22 @@ aside{width:320px;flex:none;border-left:1px solid var(--borda-suave);background:
 .item .corpo{padding:10px 12px 12px}
 .item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .item .botoes button{min-width:0;font-size:12px;padding:4px 8px}
-.cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+/* blocos: sempre duas colunas iguais, centradas; na mesma linha, a mesma altura */
+.cartoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:1100px;margin:0 auto}
+.cartoes>.largo,.duas>.largo{grid-column:1/-1}
+.cartoes .duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-content:start}
+.cartoes .campo{display:grid;grid-template-columns:minmax(0,1fr) 220px}
+.cartoes .campo>select,.cartoes .campo>input[type=text],.cartoes .campo>input[type=range]{width:100%;max-width:none}
+.cartoes .campo>input[type=checkbox],.cartoes .campo>input[type=color]{justify-self:end}
+.cartoes .campo>.segmentos button{flex:1;padding:0 4px}
+.cartoes .campo:has(>input[type=checkbox],>input[type=color]){grid-template-columns:minmax(0,1fr) auto}
+@container (max-width:900px){.cartoes .duas{grid-template-columns:1fr}}
+@container (max-width:700px){.cartoes{grid-template-columns:1fr}}
+.cartoes .mini-tela{height:150px}
+dialog{margin:auto;background:var(--cartao);color:var(--tinta);border:1px solid var(--borda);border-radius:var(--raio-painel);padding:20px 22px;width:min(440px,92vw)}
+dialog::backdrop{background:rgb(5 6 10/.62);backdrop-filter:blur(3px)}
+dialog h2{margin:0 0 8px;font:700 18px var(--fonte-titulo);letter-spacing:-.02em}
+.dialogo-botoes{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .cartao{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio-cartao);padding:16px 18px}
 .cartao h3{margin-top:0}
 kbd{font-family:var(--fonte-mono);background:var(--encaixe);border:1px solid var(--borda);border-bottom-width:2px;border-radius:6px;padding:2px 8px;font-size:11.5px}

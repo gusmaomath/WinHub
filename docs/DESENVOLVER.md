@@ -18,6 +18,12 @@ Feche o WinHub instalado antes: os dois usam a mesma porta.
 
 ## Montar
 
+A barra transparente usa uma DLL em C++. Com o Visual Studio (C++) instalado, compile antes:
+
+```powershell
+.\montagem\compilar_dll.ps1
+```
+
 ```powershell
 .\montagem\montar.ps1 -Python .venv\Scripts\python.exe
 ```

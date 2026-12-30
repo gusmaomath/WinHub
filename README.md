@@ -35,8 +35,8 @@ o visual editável, e há 12 letras incluídas. **Efeitos:** chuva, neve, poeira
 
 ## Limites
 
-- Barra totalmente transparente no Windows 11 exige código dentro do Explorer, o que o WinHub não faz. Com o
-  [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB) instalado, ele o abre para você.
+- A barra transparente carrega um componente do WinHub dentro do Explorer: antivírus ou anti-cheat podem estranhar,
+  e outro programa que mexa na barra impede o efeito.
 - Papéis do tipo "cena" do Wallpaper Engine não são reproduzidos.
 - Não mostra a temperatura do processador (exigiria rodar como administrador).
 
@@ -45,7 +45,6 @@ o visual editável, e há 12 letras incluídas. **Efeitos:** chuva, neve, poeira
 | Problema | O que fazer |
 | - | - |
 | "Já está aberto" | Use o ícone perto do relógio |
-| Barra não fica totalmente transparente | Veja os limites acima: instale o TranslucentTB |
 | Não achou atualização | O GitHub limita consultas por hora; a mensagem diz quando tentar de novo |
 
 ## Privacidade
@@ -63,5 +62,5 @@ Ajustes e histórico ficam na pasta `dados`, no seu computador. O programa usa a
 - [Desenvolver](docs/DESENVOLVER.md): rodar, montar e testar
 - [Publicar](docs/PUBLICAR.md): lançar uma versão
 
-Projeto independente, sem vínculo com Wallpaper Engine, Flow Launcher, Rainmeter ou TranslucentTB.
+Projeto independente, sem vínculo com Wallpaper Engine, Flow Launcher ou Rainmeter.
 Licença em [LICENSE](LICENSE); as letras em `app/fontes` usam SIL OFL.
