@@ -5,21 +5,21 @@ from pathlib import Path
 
 import webview
 
-import atalho
-import atualizacao
-import barra
-import biblioteca
-import config
-import dados_vivos
-import desktop
-import mercado
-import midia
-import papel
-import sistema
+from pesquisa import atalho
+from nucleo import atualizacao
+from area import barra
+from area import biblioteca
+from nucleo import config
+from informacoes import dados_vivos
+from area import desktop
+from informacoes import mercado
+from nucleo import midia
+from area import papel
+from nucleo import sistema
 import time
-import tema
-import weengine
-import widgets
+from nucleo import tema
+from area import weengine
+from area import widgets
 
 TIPOS = ("relogio", "sistema", "clima", "texto", "imagem", "mercado")
 ITENS_DO_SISTEMA = ("cpu", "memoria", "gpu", "gpu_temp", "vram", "disco", "rede", "ligado", "bateria", "lixeira")

@@ -11,8 +11,8 @@ import webbrowser
 import winreg
 from pathlib import Path
 
-import calculadora
-import config
+from pesquisa import calculadora
+from nucleo import config
 
 SEM_JANELA = 0x08000000
 PULAR = {"node_modules", "__pycache__", "venv", "build", "dist", "target", "appdata", "$recycle.bin"}

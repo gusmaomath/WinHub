@@ -5,7 +5,6 @@ versao.json diz a versão e o repositório; a montagem do release preenche os do
 import hashlib
 import json
 import os
-import sys
 import tempfile
 import threading
 import time
@@ -13,14 +12,15 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-PASTA = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+from nucleo.caminhos import RECURSOS
+
 INSTALADOR = "WinHub-Instalar.exe"
 _cache = {"quando": 0.0, "release": None, "motivo": ""}
 
 
 def versao():
     try:
-        dados = json.loads((PASTA / "versao.json").read_text(encoding="utf-8"))
+        dados = json.loads((RECURSOS / "versao.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         dados = {}
     return str(dados.get("versao", "0.0.0")), str(dados.get("repo", ""))

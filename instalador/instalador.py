@@ -96,6 +96,16 @@ def registrar(exe):
             winreg.SetValueEx(k, nome, 0, winreg.REG_SZ, valor)
 
 
+def limpar_sobras(novos):
+    """Apaga de _internal o que a versão anterior tinha e esta não tem. Só depois de extrair tudo."""
+    for a in (DESTINO / "_internal").rglob("*"):
+        if a.is_file() and a.relative_to(DESTINO).as_posix().lower() not in novos:
+            try:
+                a.unlink()
+            except OSError:
+                pass  # arquivo em uso fica para a próxima atualização
+
+
 def instalar(progresso):
     """A pasta dados de uma instalação anterior não vem no pacote e é mantida."""
     DESTINO.mkdir(parents=True, exist_ok=True)
@@ -104,6 +114,7 @@ def instalar(progresso):
         for n, item in enumerate(itens, 1):
             z.extract(item, DESTINO)
             progresso(100 * n / len(itens))
+    limpar_sobras({i.filename.replace("\\", "/").lower() for i in itens})
     exe = DESTINO / EXE
     if not TESTE:
         registrar(exe)

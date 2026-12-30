@@ -10,12 +10,12 @@ from ctypes import wintypes as w
 import webview
 from PIL import ImageGrab
 
-import atalho
-import busca
-import config
-import desktop
-import icones
-import midia
+from pesquisa import atalho
+from pesquisa import busca
+from nucleo import config
+from area import desktop
+from pesquisa import icones
+from nucleo import midia
 
 PAGINA = f"{midia.BASE}/busca/lancador.html"
 MARGEM = 24  # sobra em volta do painel: mostra a tela de trás e faz o canto arredondado

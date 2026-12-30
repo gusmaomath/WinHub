@@ -12,10 +12,11 @@ from pathlib import Path
 
 import webview
 
-import desktop
-import musica
+from area import desktop
+from informacoes import musica
+from nucleo.caminhos import WEB
 
-PAGINA = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)) / "widget.html"
+PAGINA = WEB / "widget.html"
 LARGURA, ALTURA = 340, 120
 
 _u = ctypes.WinDLL("user32")

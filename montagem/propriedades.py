@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-projeto, saida = Path(__file__).parent, Path(sys.argv[1])
+projeto, saida = Path(__file__).resolve().parents[1], Path(sys.argv[1])
 nome_exe, descricao = sys.argv[2], sys.argv[3]
 app = json.loads((projeto / "app.json").read_text(encoding="utf-8-sig"))
 versao = json.loads((projeto / "versao.json").read_text(encoding="utf-8-sig"))["versao"]

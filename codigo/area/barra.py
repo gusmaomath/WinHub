@@ -12,7 +12,7 @@ import threading
 import winreg
 from ctypes import wintypes as w
 
-import desktop
+from area import desktop
 
 _u = ctypes.WinDLL("user32")
 _shell = ctypes.WinDLL("shell32")

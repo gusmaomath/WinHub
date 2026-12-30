@@ -5,9 +5,9 @@ import time
 import urllib.parse
 import urllib.request
 
-import mercado
-import metricas
-import musica
+from informacoes import mercado
+from informacoes import metricas
+from informacoes import musica
 
 _medidor = metricas.Medidor()
 _trava = threading.Lock()

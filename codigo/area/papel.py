@@ -8,11 +8,11 @@ from pathlib import Path
 import webview
 from PIL import Image
 
-import biblioteca
-import config
-import dados_vivos
-import desktop
-import midia
+from area import biblioteca
+from nucleo import config
+from informacoes import dados_vivos
+from area import desktop
+from nucleo import midia
 
 FUNDO_DO_WINDOWS = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Themes/TranscodedWallpaper"
 

@@ -1,5 +1,5 @@
-build/
-programa/
+/build/
+/programa/
 dados/
 __pycache__/
 *.spec

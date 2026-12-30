@@ -8,7 +8,8 @@ import threading
 import uuid
 from pathlib import Path
 
-BASE = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
+from nucleo.caminhos import BASE
+
 DADOS = Path(os.environ.get("WINHUB_DADOS") or BASE / "dados")  # a variável serve para testar ao lado do instalado
 ARQUIVO = DADOS / "config.json"
 ESQUEMA = 2

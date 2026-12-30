@@ -9,7 +9,7 @@ import re
 import subprocess
 from pathlib import Path
 
-import biblioteca
+from area import biblioteca
 
 NOMES = {"rain": "Chuva", "light": "Luz", "colorlight": "Cor da luz", "blur": "Desfoque", "camerashake": "Câmera tremendo",
          "musicplayer": "Tocador de música", "clock": "Relógio", "daydatefr": "Dia e data", "schemecolor": "Cor do tema",

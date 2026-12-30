@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-import desktop
+from area import desktop
 
 desktop.preparar_dpi()
 
@@ -17,18 +17,18 @@ import webview
 from PIL import Image, ImageDraw
 from webview.dom import DOMEventHandler
 
-import atualizacao
-import barra
-import config
-import lancador
-import midia
-import papel
-import sistema
-import tema
-import widgets
+from nucleo import atualizacao
+from area import barra
+from nucleo import config
+from pesquisa import lancador
+from nucleo import midia
+from area import papel
+from nucleo import sistema
+from nucleo import tema
+from area import widgets
 from api import Api
+from nucleo.caminhos import WEB
 
-RECURSOS = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
 
 
 def porta_livre():
@@ -105,7 +105,7 @@ def main():
     faixa = barra.Barra(cfg)
     api = Api(cfg, modulo, cartao, modulo_barra=faixa)
     escondida = "--bandeja" in sys.argv
-    janela = webview.create_window("WinHub", str(RECURSOS / "ui" / "app.html"), js_api=api, width=1320, height=840,
+    janela = webview.create_window("WinHub", str(WEB / "ui" / "app.html"), js_api=api, width=1320, height=840,
                                    min_size=(980, 640), maximized=True, hidden=escondida, background_color=tema.FUNDO[tema.escuro(cfg.dados["tema"])])
     api._janela = janela
     try:  # criado depois: a janela do programa continua sendo a principal
