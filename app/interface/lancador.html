@@ -21,13 +21,17 @@
   .previa,.previa body{background:transparent}
   .previa #atras{display:none}
   .vidro #brilho{display:block}
-  .t-gradiente #cor{background:linear-gradient(135deg,#00a799,#ff5b35);opacity:.92}
+  .t-gradiente #cor{background:linear-gradient(135deg,var(--cor1),var(--cor2));opacity:var(--forca)}
+  .transparente #painel{box-shadow:none}
+  .transparente #brilho{display:none}
+  .fundo-fraco #conteudo{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.8)}
   .t-contorno #painel{box-shadow:0 0 0 1.5px var(--destaque),0 10px 34px rgba(0,0,0,.45)}
   .t-neon #painel{box-shadow:0 0 0 1.5px var(--destaque),0 0 22px var(--destaque)}
   .t-linha{--raio:0px}
   .t-linha #painel{box-shadow:inset 0 0 0 transparent,-4px 0 0 var(--destaque),0 10px 34px rgba(0,0,0,.45)}
   .t-nenhum #painel{box-shadow:none}
-  .t-nenhum #conteudo{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.8)}
+  .t-linha.transparente #painel{box-shadow:-4px 0 0 var(--destaque)}
+  .t-contorno.transparente #painel{box-shadow:0 0 0 1.5px var(--destaque)}
   #conteudo{position:relative;height:100%;display:flex;flex-direction:column}
   input{border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--letra);height:64px;flex:none;padding:0 22px;border-bottom:1px solid rgba(127,127,140,.35);user-select:text}
   input::placeholder{color:inherit;opacity:.55}
@@ -81,31 +85,34 @@ function preparar(e, fundo, base) {
   estilo = e;
   if (fundo !== null) foto = fundo;
   const vidro = ["vidro", "cristal", "fosco"].includes(e.tema);
-  const cor = {escuro: "#111633", claro: "#ffffff", solido: "#070a1c"}[e.tema] || e.cor;
-  const o = e.opacidade / 100;
-  const forca = {vidro: o, cristal: o * .3, fosco: Math.max(o, .35), contorno: .35, neon: .82, linha: .7, nenhum: 0}[e.tema];
+  const forca = e.transparente ? 0 : e.opacidade / 100;
   const raiz = document.documentElement.style;
   raiz.setProperty("--raio", (e.tema === "linha" ? 0 : e.raio) + "px");
   raiz.setProperty("--destaque", e.destaque);
-  raiz.setProperty("--texto", e.tema === "claro" ? "#07091a" : ["escuro", "solido"].includes(e.tema) ? "#f3f1eb" : e.texto_cor);
-  raiz.setProperty("--tinta", rgba(cor, forca === undefined ? 1 : forca));
+  raiz.setProperty("--texto", e.texto_cor);
+  raiz.setProperty("--tinta", rgba(e.cor, forca));
+  raiz.setProperty("--cor1", e.cor);
+  raiz.setProperty("--cor2", e.cor2);
+  raiz.setProperty("--forca", forca);
   raiz.setProperty("--letra", e.letra + "px");
   document.body.style.fontFamily = familia(e.fonte, base);
   document.body.className = "t-" + e.tema + (vidro ? " vidro" : "");
   document.body.classList.toggle("sem-icones", !e.icones);
+  document.body.classList.toggle("transparente", !!e.transparente);
+  document.body.classList.toggle("fundo-fraco", forca < .3);
   campo.placeholder = e.dica;
   $("atras").style.backgroundImage = foto ? `url("${foto}")` : "none";
   requestAnimationFrame(desenharLente);
 }
 function desenharLente() {
   const lente = $("lente"), p = $("painel");
-  if (!estilo || !["vidro", "cristal", "fosco", "contorno", "linha"].includes(estilo.tema) || !foto) { lente.style.backgroundImage = "none"; lente.style.filter = ""; return; }
+  if (!estilo || estilo.transparente || !["vidro", "cristal", "fosco", "contorno", "linha"].includes(estilo.tema) || !foto) { lente.style.backgroundImage = "none"; lente.style.filter = ""; return; }
   const l = p.clientWidth, a = p.clientHeight, m = p.offsetLeft;
   lente.style.backgroundImage = `url("${foto}")`;
   lente.style.backgroundSize = `${innerWidth}px ${innerHeight}px`;
   lente.style.backgroundPosition = `${-m}px ${-m}px`;
   const refrata = ["vidro", "cristal"].includes(estilo.tema) ? Vidro.filtro("lente", l, a, estilo.raio, 34, estilo.refracao) : "";
-  const desfoque = estilo.tema === "fosco" ? Math.max(estilo.desfoque, 24) : estilo.tema === "cristal" ? estilo.desfoque / 4 : estilo.desfoque;
+  const desfoque = estilo.tema === "fosco" ? estilo.desfoque + 10 : estilo.tema === "cristal" ? estilo.desfoque / 4 : estilo.desfoque;
   lente.style.filter = `${refrata} blur(${desfoque}px) saturate(1.5)`;
 }
 function limpar() {

@@ -129,7 +129,7 @@ class Transparencia:
             self.quando = time.time()
             _injetar(pid, self.pasta, registro)
         elif not registro.is_file():
-            return SEM_RESPOSTA  # há uma DLL de outra instalação, que não nos atende
+            return ""  # carregada por outra pasta do WinHub: atende o mesmo evento
         for _ in range(30):  # a DLL responde em instantes
             texto = registro.read_text("utf-8", "replace") if registro.is_file() else ""
             if "sem acesso" in texto:

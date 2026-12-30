@@ -241,7 +241,7 @@ function seletorDeFonte(valor, aoMudar, rotulo = "Fonte", herdar = false) {
   return campo(rotulo, s);
 }
 
-const abertas = new Set(["Modelos", "Desenho", "Aparência", "Fonte e cor"]);
+const abertas = new Set(["Proximidade das letras", "Modelos", "Desenho", "Aparência", "Fonte e cor"]);
 function secao(titulo, ...partes) {
   const d = el("details", {open: abertas.has(titulo)}, el("summary", {textContent: titulo}), ...partes);
   d.ontoggle = () => d.open ? abertas.add(titulo) : abertas.delete(titulo);
@@ -302,14 +302,24 @@ function secoesDoRelogio(e, aplicar, redesenhar) {
         seletorDeFonte(p.fonte, v => muda("fonte", v), "Fonte", true),
         seletorDeCor("Cor", p.cor || e.cor, v => muda("cor", v)),
         faixa("Tamanho", p.tamanho ?? 1, 0.1, 3, 0.02, v => muda("tamanho", v)),
-        faixa("Espaço entre letras", p.espaco || 0, -0.2, 1.5, 0.01, v => muda("espaco", v)),
         faixa("Peso", p.peso || 400, 100, 900, 100, v => muda("peso", v)),
         escolha("Letras", [["normal", "Normal"], ["alta", "MAIÚSCULAS"], ["baixa", "minúsculas"]], p.caixa || "normal", v => muda("caixa", v)),
         marca("Com acentos", p.acentos !== false, v => muda("acentos", v)),
         texto("Antes", "antes"), texto("Depois", "depois")));
     return bloco;
   });
+  // um controle por linha; o ajuste antigo, que valia para todas, é somado a cada uma na primeira mudança
+  const proximidade = partes.filter(p => p.ligado !== false).map(p =>
+    faixa(PARTE[p.tipo], (p.espaco || 0) + (e.espaco || 0), -0.2, 1.5, 0.01, v => {
+      if (e.espaco) {
+        for (const q of partes) q.espaco = (q.espaco || 0) + e.espaco;
+        aplicar("espaco", 0);
+      }
+      p.espaco = v;
+      salvar();
+    }));
   return [
+    secao("Proximidade das letras", ...proximidade),
     secao("Modelos", el("div", {classe: "modelos"}, ...modelos().map(([nome, m]) => miniaturaRelogio(nome, m, () => {
       lembrar();
       Object.assign(e, copia(m));
@@ -431,7 +441,7 @@ function secaoDeAparencia(e, aplicar, redesenhar) {
 function secaoDasLetras(e, aplicar) {
   const liga = (rotulo, chave) => marca(rotulo, e[chave], v => aplicar(chave, v));
   return secao("Letras",
-    faixa("Proximidade das letras", e.espaco || 0, -0.2, 1.5, 0.01, v => aplicar("espaco", v)),
+    e.tipo === "relogio" ? "" : faixa("Proximidade das letras", e.espaco || 0, -0.2, 1.5, 0.01, v => aplicar("espaco", v)),
     faixa("Espaço entre palavras", e.palavras || 0, 0, 2, 0.05, v => aplicar("palavras", v)),
     faixa("Altura da linha", e.linha || 1.15, 0.7, 2.5, 0.05, v => aplicar("linha", v)),
     faixa("Grossura", e.peso || 400, 100, 900, 100, v => aplicar("peso", v)),
@@ -488,7 +498,12 @@ function propriedades(e, aplicar, remover, redesenhar) {
   if (e.tipo === "mercado") partes.push(...secoesDoMercado(e, aplicar, redesenhar));
   partes.push(secaoDeAparencia(e, aplicar, redesenhar));
   if (e.tipo !== "imagem") {
-    partes.push(secao("Fonte e cor", seletorDeFonte(e.fonte, v => aplicar("fonte", v)), seletorDeCor("Cor", e.cor, v => aplicar("cor", v)),
+    partes.push(secao("Fonte e cor", seletorDeFonte(e.fonte, v => {
+      aplicar("fonte", v);
+      if (e.tipo !== "relogio") return;
+      aplicar("partes", copia(partesDe(e)).map(p => ({...p, fonte: ""})));
+      redesenhar();
+    }), seletorDeCor("Cor", e.cor, v => aplicar("cor", v)),
       el("div", {classe: "botoes"}, botao("Importar fonte", async () => {
         const r = await chamar("importar_fonte");
         S = r.estado;
@@ -873,13 +888,16 @@ function desenharBusca() {
   $("lanc").replaceChildren(
     el("h3", {textContent: "Aparência"}),
     el("div", {classe: "ladrilhos"}, ...TEMAS_DA_BUSCA.map(([v, t]) => el("button",
-      {classe: "ladrilho" + (b.tema === v ? " ativo" : ""), onclick: () => redesenha("tema", v)},
+      {classe: "ladrilho" + (b.tema === v ? " ativo" : ""), onclick: () => { Object.assign(b, S.busca_estilos[v]); redesenha("tema", v); }},
       el("div", {classe: "ladrilho-palco"}, el("span", {classe: "amostra-busca a-" + v}, "Buscar")), el("small", {}, t)))),
-    ...(["vidro", "cristal"].includes(b.tema) ? [faixa("Refração", b.refracao, 0, 100, 1, v => mudarBusca("refracao", v)),
-      faixa("Desfoque", b.desfoque, 0, 40, 1, v => mudarBusca("desfoque", v)),
-      seletorDeCor("Cor do vidro", b.cor, v => mudarBusca("cor", v)),
-      faixa("Força da cor", b.opacidade, 0, 100, 1, v => mudarBusca("opacidade", v)),
-      seletorDeCor("Cor do texto", b.texto_cor, v => mudarBusca("texto_cor", v))] : []),
+    marca("Fundo transparente", b.transparente, v => redesenha("transparente", v)),
+    ...(b.transparente ? [] : [
+      seletorDeCor("Cor do fundo", b.cor, v => mudarBusca("cor", v)),
+      b.tema === "gradiente" ? seletorDeCor("Segunda cor", b.cor2, v => mudarBusca("cor2", v)) : "",
+      faixa("Opacidade do fundo", b.opacidade, 0, 100, 1, v => mudarBusca("opacidade", v)),
+      ...(["vidro", "cristal", "fosco", "contorno", "linha"].includes(b.tema) ? [faixa("Desfoque", b.desfoque, 0, 40, 1, v => mudarBusca("desfoque", v))] : []),
+      ...(["vidro", "cristal"].includes(b.tema) ? [faixa("Refração", b.refracao, 0, 100, 1, v => mudarBusca("refracao", v))] : [])]),
+    seletorDeCor("Cor do texto", b.texto_cor, v => mudarBusca("texto_cor", v)),
     seletorDeCor("Destaque", b.destaque, v => mudarBusca("destaque", v)),
     faixa("Cantos", b.raio, 0, 40, 1, v => mudarBusca("raio", v)),
     seletorDeFonte(b.fonte, v => mudarBusca("fonte", v)),

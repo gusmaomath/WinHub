@@ -17,9 +17,22 @@ ESQUEMA = 2
 TELA = {"fundo": None, "encaixe": "cover", "zoom": 1.0, "px": 50, "py": 50, "elementos": [], "efeitos": []}
 _ESTADO = {"opacidade": 100, "cor": "#000000", "forca": 0, "raio": 0, "margem_x": 0, "margem_y": 0}
 BARRA = {"ligado": False, "transparente": False, "passar": 0, "area": dict(_ESTADO), "janela": dict(_ESTADO)}
-BUSCA = {"tema": "vidro", "cor": "#070a1c", "opacidade": 55, "texto_cor": "#ffffff", "destaque": "#00a799",
+BUSCA = {"tema": "vidro", "transparente": False, "cor2": "#ff5b35", "cor": "#070a1c", "opacidade": 55, "texto_cor": "#ffffff", "destaque": "#00a799",
          "raio": 22, "desfoque": 14, "refracao": 40, "fonte": "Segoe UI", "letra": 20, "largura": 640,
          "resultados": 7, "posicao": "alto", "icones": True, "dica": "Programa, arquivo, conta ou busca"}
+
+
+def _estilo(cor, opacidade, texto="#ffffff", transparente=False):
+    return {"cor": cor, "opacidade": opacidade, "texto_cor": texto, "transparente": transparente}
+
+
+# de onde cada aparência da busca parte; depois cor, opacidade e fundo são livres
+ESTILOS_BUSCA = {
+    "vidro": _estilo("#070a1c", 55), "cristal": _estilo("#070a1c", 17), "fosco": _estilo("#070a1c", 55),
+    "escuro": _estilo("#111633", 100, "#f3f1eb"), "claro": _estilo("#ffffff", 100, "#07091a"),
+    "solido": _estilo("#070a1c", 100, "#f3f1eb"), "gradiente": _estilo("#00a799", 92),
+    "contorno": _estilo("#070a1c", 35), "neon": _estilo("#070a1c", 82), "linha": _estilo("#070a1c", 70),
+    "nenhum": _estilo("#070a1c", 60, transparente=True)}
 # fundos animados que vêm com o programa (desenhados na própria cena, sem arquivo)
 INCLUIDOS = [{"id": "inc_" + c, "nome": n, "tipo": "animado", "arquivo": c, "ajustes": {}, "camadas": []}
              for c, n in (("areia", "Areia negra"), ("aurora", "Aurora"), ("ondas", "Ondas"),
@@ -94,6 +107,10 @@ class Config:
             for chave, velha in (("destaque", "#6e8bff"), ("cor", "#141826")):
                 if busca.get(chave) == velha:
                     busca[chave] = BUSCA[chave]
+            # antes da 2.0.5 só o vidro usava a cor e a opacidade salvas
+            if busca.get("tema") and "transparente" not in busca:
+                tema = busca["tema"]
+                busca.update(ESTILOS_BUSCA[tema] if tema in ESTILOS_BUSCA and tema != "vidro" else {"transparente": False})
 
     def tela(self, monitor):
         return self.dados["telas"].setdefault(monitor, {**TELA, "elementos": []})

@@ -148,7 +148,8 @@ def limpar_busca(b):
     p = config.BUSCA
     return {"tema": _escolha(b.get("tema"), TEMAS_DA_BUSCA), "cor": _cor(b.get("cor"), p["cor"]),
             "opacidade": int(_numero(b.get("opacidade"), 0, 100, p["opacidade"])),
-            "texto_cor": _cor(b.get("texto_cor")), "destaque": _cor(b.get("destaque"), p["destaque"]),
+            "texto_cor": _cor(b.get("texto_cor")), "transparente": bool(b.get("transparente")),
+            "cor2": _cor(b.get("cor2"), p["cor2"]), "destaque": _cor(b.get("destaque"), p["destaque"]),
             "raio": int(_numero(b.get("raio"), 0, 40, p["raio"])), "desfoque": int(_numero(b.get("desfoque"), 0, 40, p["desfoque"])),
             "refracao": int(_numero(b.get("refracao"), 0, 100, p["refracao"])),
             "fonte": str(b.get("fonte") or "Segoe UI")[:120], "letra": int(_numero(b.get("letra"), 14, 32, p["letra"])),
@@ -204,7 +205,7 @@ class Api:
             print(f"wallpaper engine: {erro}", flush=True)
         return {"monitores": telas_windows, "telas": telas, "we_previas": we_previas,
                 "biblioteca": [self._item(i) for i in cfg["biblioteca"] + config.INCLUIDOS],
-                "busca": {**config.BUSCA, **cfg["busca"]}, "mercado_opcoes": mercado.opcoes(),
+                "busca": {**config.BUSCA, **cfg["busca"]}, "busca_estilos": config.ESTILOS_BUSCA, "mercado_opcoes": mercado.opcoes(),
                 "busca_url": f"{midia.BASE}/busca/lancador.html?previa=1",
                 "fontes_incluidas": biblioteca.fontes_incluidas(),
                 "fundo_windows": {m["id"]: papel.fundo_windows(m["id"]) for m in telas_windows},
