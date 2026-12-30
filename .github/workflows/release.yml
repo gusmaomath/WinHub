@@ -1,0 +1,27 @@
+# Publica uma versão nova quando você envia uma etiqueta, por exemplo v1.1.0
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+jobs:
+  montar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Anota a versão e o repositório no programa
+        shell: bash
+        run: |
+          printf '{"versao": "%s", "repo": "%s"}\n' "${GITHUB_REF_NAME#v}" "$GITHUB_REPOSITORY" > versao.json
+      - run: .\montar.ps1
+        shell: pwsh
+      - name: Cria o release com o instalador
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$USERPROFILE/WinHubApp/WinHub-Instalar.exe" --title "WinHub ${GITHUB_REF_NAME#v}" --generate-notes

@@ -1,0 +1,6 @@
+build/
+programa/
+dados/
+__pycache__/
+*.spec
+ESTADO.md

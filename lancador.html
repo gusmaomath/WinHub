@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>WinHub lançador</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#14171e;color:#e8eaf0;font:14px "Segoe UI",sans-serif}
+  body{display:flex;flex-direction:column;border:1px solid #2b3140;box-sizing:border-box}
+  input{border:0;outline:0;background:transparent;color:inherit;font-size:22px;padding:16px 18px;border-bottom:1px solid #2b3140}
+  #lista{flex:1;overflow-y:auto;padding:6px}
+  .item{display:flex;align-items:center;gap:12px;padding:7px 12px;border-radius:8px;cursor:pointer}
+  .item.marcado{background:#2a3350}
+  .icone{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;background:#222838;border-radius:6px;font-weight:600}
+  .icone img{width:32px;height:32px}
+  .texto{min-width:0}
+  .texto div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detalhe{color:#8b94a7;font-size:12px}
+</style>
+</head>
+<body>
+<input id="campo" spellcheck="false" autocomplete="off" placeholder="Programa, arquivo, conta ou busca">
+<div id="lista"></div>
+<script>
+const campo = document.getElementById("campo"), lista = document.getElementById("lista");
+const simbolos = {conta: "=", site: "↗", web: "⌕"};
+let itens = [], marcado = 0, vez = 0;
+
+async function procurar() {
+  const esta = ++vez;
+  const achados = await pywebview.api.procurar(campo.value);
+  if (esta !== vez) return;  // já digitou outra coisa
+  itens = achados;
+  marcado = 0;
+  lista.replaceChildren(...itens.map(linha));
+  marcar(0);
+}
+function linha(item, n) {
+  const l = document.createElement("div"), i = document.createElement("div"), t = document.createElement("div");
+  l.className = "item"; i.className = "icone"; t.className = "texto";
+  i.textContent = simbolos[item.tipo] || item.nome[0].toUpperCase();
+  const nome = document.createElement("div"), det = document.createElement("div");
+  nome.textContent = item.nome; det.textContent = item.detalhe; det.className = "detalhe";
+  t.append(nome, det); l.append(i, t);
+  l.onclick = () => pywebview.api.abrir(item.chave);
+  l.onmousemove = () => marcar(n);
+  if (!simbolos[item.tipo]) {
+    const esta = vez;
+    pywebview.api.icone(item.chave).then(url => {
+      if (!url || esta !== vez) return;
+      const img = document.createElement("img");
+      img.src = url;
+      i.replaceChildren(img);
+      i.style.background = "none";
+    });
+  }
+  return l;
+}
+function marcar(n) {
+  if (!itens.length) return;
+  marcado = (n + itens.length) % itens.length;
+  [...lista.children].forEach((l, k) => l.classList.toggle("marcado", k === marcado));
+  lista.children[marcado].scrollIntoView({block: "nearest"});
+}
+function abrir() {  // chamada pelo programa a cada vez que a janela aparece
+  campo.value = "";
+  campo.focus();
+  procurar();
+}
+campo.oninput = procurar;
+addEventListener("keydown", e => {
+  if (e.key === "Escape") pywebview.api.fechar();
+  else if (e.key === "Enter" && itens[marcado]) pywebview.api.abrir(itens[marcado].chave);
+  else if (e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey)) marcar(marcado + 1);
+  else if (e.key === "ArrowUp" || e.key === "Tab") marcar(marcado - 1);
+  else return;
+  e.preventDefault();
+});
+</script>
+</body>
+</html>

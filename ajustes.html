@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>WinHub</title>
+<style>
+  body{margin:0;padding:24px;background:#0f1115;color:#e8eaf0;font:14px "Segoe UI",sans-serif}
+  h1{margin:0 0 4px;font-size:20px} h2{font-size:15px;margin:24px 0 10px}
+  p{color:#98a1b3;margin:0 0 8px}
+  .linha{display:flex;gap:12px;flex-wrap:wrap}
+  .cartao{background:#181b22;border:1px solid #262b36;border-radius:10px;padding:14px;min-width:220px;max-width:300px}
+  .cartao.ativo{border-color:#6e8bff}
+  button{background:#262b36;color:inherit;border:0;border-radius:6px;padding:7px 12px;cursor:pointer;margin:6px 6px 0 0}
+  button:hover{background:#323949}
+  .nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:6px}
+  #erro{color:#ff8b8b;min-height:20px}
+</style>
+</head>
+<body>
+<h1>WinHub</h1>
+<h2>Lançador</h2>
+<p>Abre com o atalho abaixo em qualquer programa: programas, arquivos, contas e busca na web.</p>
+<select id="atalho"></select>
+<div id="atalho_erro" style="color:#ff8b8b"></div>
+<h2>Programa</h2>
+<label><p><input type="checkbox" id="inicia"> Iniciar com o Windows</p></label>
+<label><p><input type="checkbox" id="autoatualizar"> Atualizar sozinho</p></label>
+<p>Versão <span id="versao"></span> <button id="procurar">Procurar atualizações</button> <span id="aviso"></span></p>
+<h2>Papel de parede</h2>
+<p>Clique num monitor e depois escolha um arquivo ou um item da biblioteca.</p>
+<div id="erro"></div>
+<div class="linha" id="telas"></div>
+<label><p style="margin-top:14px"><input type="checkbox" id="pausar"> Pausar o vídeo quando uma janela cobrir o monitor</p></label>
+<h2>Da sua biblioteca do Wallpaper Engine</h2>
+<p id="cenas"></p>
+<div class="linha" id="itens"></div>
+<script>
+let alvo = null;
+const $ = id => document.getElementById(id);
+function el(tag, texto, classe) {
+  const e = document.createElement(tag);
+  if (texto) e.textContent = texto;
+  if (classe) e.className = classe;
+  return e;
+}
+async function chamar(nome, ...args) {
+  $("erro").textContent = "";
+  try { desenhar(await pywebview.api[nome](...args)); }
+  catch (e) { $("erro").textContent = e.message || String(e); }
+}
+function desenhar(s) {
+  if (!s.telas.some(t => t.id === alvo)) alvo = s.telas[0]?.id;
+  $("pausar").checked = s.pausar;
+  $("atalho").replaceChildren(...Object.entries(s.atalhos).map(([valor, rotulo]) => new Option(rotulo, valor)));
+  $("atalho").value = s.atalho;
+  $("inicia").checked = s.inicia;
+  $("autoatualizar").checked = s.autoatualizar;
+  $("versao").textContent = s.versao;
+  $("atalho_erro").textContent = s.atalho_erro;
+  $("telas").replaceChildren(...s.telas.map((t, n) => {
+    const c = el("div", "", "cartao" + (t.id === alvo ? " ativo" : ""));
+    c.append(el("b", `Monitor ${n + 1}${t.principal ? " (principal)" : ""}`),
+             el("p", `${t.largura} x ${t.altura}`), el("div", t.arquivo || "nada escolhido", "nome"));
+    const escolher = el("button", "Escolher arquivo"), tirar = el("button", "Remover");
+    escolher.onclick = e => { e.stopPropagation(); alvo = t.id; chamar("escolher", t.id); };
+    tirar.onclick = e => { e.stopPropagation(); chamar("definir", t.id, ""); };
+    c.onclick = () => { alvo = t.id; desenhar(s); };
+    c.append(escolher, tirar);
+    return c;
+  }));
+  $("cenas").textContent = s.cenas ? `${s.cenas} do tipo "cena" não aparecem: o WinHub ainda não abre esse formato.` : "";
+  $("itens").replaceChildren(...s.biblioteca.map(i => {
+    const c = el("div", "", "cartao");
+    c.append(el("div", i.titulo, "nome"), el("p", i.tipo === "video" ? "vídeo" : "página web"));
+    const usar = el("button", "Usar no monitor marcado");
+    usar.onclick = () => chamar("definir", alvo, i.arquivo);
+    c.append(usar);
+    return c;
+  }));
+}
+$("inicia").onchange = e => chamar("iniciar_com_windows", e.target.checked);
+$("autoatualizar").onchange = e => chamar("autoatualizar", e.target.checked);
+$("procurar").onclick = async () => {
+  $("aviso").textContent = "procurando…";
+  try { $("aviso").textContent = await pywebview.api.procurar_atualizacao(); }
+  catch (e) { $("aviso").textContent = ""; $("erro").textContent = e.message || String(e); }
+};
+$("atalho").onchange = e => chamar("trocar_atalho", e.target.value);
+$("pausar").onchange = e => chamar("pausar", e.target.checked);
+window.addEventListener("pywebviewready", () => chamar("estado"));
+</script>
+</body>
+</html>
