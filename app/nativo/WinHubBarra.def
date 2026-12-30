@@ -1,0 +1,4 @@
+LIBRARY WinHubBarra
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
