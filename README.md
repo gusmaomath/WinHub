@@ -44,7 +44,6 @@ o visual editável, e há 12 letras incluídas. **Efeitos:** chuva, neve, poeira
 
 | Problema | O que fazer |
 | - | - |
-| "Já está aberto" | Use o ícone perto do relógio |
 | Não achou atualização | O GitHub limita consultas por hora; a mensagem diz quando tentar de novo |
 
 ## Privacidade

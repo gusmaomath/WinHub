@@ -45,10 +45,19 @@ function perguntar(titulo, frase, ok = "Confirmar", perigo = false) {
   return new Promise(fim => d.onclose = () => { d.remove(); fim(d.returnValue === "sim"); });
 }
 function campo(rotulo, controle) { return el("div", {classe: "campo"}, el("span", {textContent: rotulo}), controle); }
+// o seletor de cor manda dezenas de avisos por segundo: aplica o mais recente, sem fazer fila
+function aoMexer(entrada, aplicar) {
+  let marcado = false;
+  entrada.oninput = () => {
+    if (marcado) return;
+    marcado = true;
+    setTimeout(() => { marcado = false; aplicar(); }, 60);
+  };
+}
 function faixa(rotulo, valor, min, max, passo, aoMudar) {
   const i = el("input", {type: "range", min, max, step: passo});
   i.value = valor;
-  i.oninput = () => aoMudar(+i.value);
+  aoMexer(i, () => aoMudar(+i.value));
   return campo(rotulo, i);
 }
 function marca(rotulo, valor, aoMudar) {
@@ -252,7 +261,7 @@ function secao(titulo, ...partes) {
 }
 function seletorDeCor(rotulo, valor, aoMudar) {
   const i = el("input", {type: "color", value: valor || "#ffffff"});
-  i.oninput = () => aoMudar(i.value);
+  aoMexer(i, () => aoMudar(i.value));
   return campo(rotulo, i);
 }
 
@@ -297,7 +306,7 @@ function secoesDoRelogio(e, aplicar, redesenhar) {
     if (p.ligado === false) return bloco;
     const texto = (rotulo, chave) => {
       const i = el("input", {type: "text", value: p[chave] || "", maxLength: 20});
-      i.oninput = () => muda(chave, i.value);
+      aoMexer(i, () => muda(chave, i.value));
       return campo(rotulo, i);
     };
     bloco.append(escolha("Formato", FORMATOS[p.tipo], p.formato, v => muda("formato", v)),
@@ -861,7 +870,7 @@ function painelEditor() {
         painelEditor));
   }
   const tom = el("input", {type: "color", value: a.tom || "#1a2a6c"});
-  tom.oninput = () => { if (!a.tomForca) a.tomForca = 25; ajuste("tom", tom.value); };
+  aoMexer(tom, () => { if (!a.tomForca) a.tomForca = 25; ajuste("tom", tom.value); });
   const nome = el("input", {type: "text", value: i.nome});
   nome.onchange = () => { i.nome = nome.value; guardarItem(); };
   const novaCamada = async tipo => {

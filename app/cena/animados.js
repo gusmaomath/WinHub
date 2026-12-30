@@ -51,13 +51,11 @@ const Animados = (() => {
   Object.values(OPCOES).forEach(lista => lista.push(VELOCIDADE));
   const completas = (tema, escolhidas) => ({...Object.fromEntries((OPCOES[tema] || []).map(x => [x.chave, x.padrao])), ...(escolhidas || {})});
 
-  const GRAOS = new Map();  // a textura é desenhada uma vez para cada tamanho e cor
-  function graos(l, a, o) {
-    const chave = [l, a, o.fundo, o.grao, o.textura].join();
-    if (GRAOS.has(chave)) return GRAOS.get(chave);
-    const tela = document.createElement("canvas"), c = tela.getContext("2d");
-    tela.width = l;
-    tela.height = a;
+  // o formato (cristas, grãos, pedrinhas) é calculado uma vez por tamanho; trocar a cor só repinta
+  const FORMAS = new Map(), GRAOS = new Map();
+  function forma(l, a, textura) {
+    const chave = [l, a, textura].join();
+    if (FORMAS.has(chave)) return FORMAS.get(chave);
     // ruído suave sobre uma grade sorteada
     const r = sorteio(211), grade = Float32Array.from({length: 65536}, r);
     const ruido = (x, y) => {
@@ -66,8 +64,8 @@ const Animados = (() => {
       const s = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v);
       return (p(0, 0) * (1 - s) + p(1, 0) * s) * (1 - q) + (p(0, 1) * (1 - s) + p(1, 1) * s) * q;
     };
-    const imagem = c.createImageData(l, a), d = imagem.data, base = hex(o.fundo), grao = hex(o.grao);
-    const m = Math.max(l, a) / 1920, quantia = o.textura / 100;
+    const relevo = new Float32Array(l * a), claridade = new Float32Array(l * a);
+    const m = Math.max(l, a) / 1920, quantia = textura / 100;
     let semente = 12345;
     const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
     for (let py = 0; py < a; py++) {
@@ -86,19 +84,41 @@ const Animados = (() => {
         const ponto = acaso();
         if (ponto > 1 - (.03 + crista * .13 * forte) * quantia) v += .14 + acaso() ** 3 * .8;  // grãos que pegam a luz
         if (ponto < .00028 * quantia) v += .5 + acaso() * .7;
-        const n = (py * l + px) * 4;
-        for (let k = 0; k < 3; k++) d[n + k] = base[k] * luzGeral + (v > 0 ? (grao[k] - base[k]) * v : base[k] * v * 4);
-        d[n + 3] = 255;
+        relevo[py * l + px] = v;
+        claridade[py * l + px] = luzGeral;
       }
     }
+    const pedras = [];  // claras e soltas, mais juntas à direita
+    for (let i = 0; i < 230 * quantia; i++)
+      pedras.push([l * (i % 3 ? acaso() : .72 + acaso() * .28), acaso() * a, (.6 + acaso() ** 3 * 2.2) * Math.max(m, .5), .35 + acaso() * .65]);
+    const pronta = {relevo, claridade, pedras};
+    if (FORMAS.size > 3) FORMAS.delete(FORMAS.keys().next().value);
+    FORMAS.set(chave, pronta);
+    return pronta;
+  }
+  function graos(l, a, o) {
+    const chave = [l, a, o.fundo, o.grao, o.textura].join();
+    if (GRAOS.has(chave)) return GRAOS.get(chave);
+    const {relevo, claridade, pedras} = forma(l, a, o.textura);
+    const tela = document.createElement("canvas"), c = tela.getContext("2d");
+    tela.width = l;
+    tela.height = a;
+    const imagem = c.createImageData(l, a), d = imagem.data, [r0, g0, b0] = hex(o.fundo), [r1, g1, b1] = hex(o.grao);
+    for (let i = 0, n = 0; i < relevo.length; i++, n += 4) {
+      const v = relevo[i], luzGeral = claridade[i], sobe = v > 0 ? v : 0, desce = v > 0 ? 0 : v * 4;
+      d[n] = r0 * (luzGeral + desce) + (r1 - r0) * sobe;
+      d[n + 1] = g0 * (luzGeral + desce) + (g1 - g0) * sobe;
+      d[n + 2] = b0 * (luzGeral + desce) + (b1 - b0) * sobe;
+      d[n + 3] = 255;
+    }
     c.putImageData(imagem, 0, 0);
-    for (let i = 0; i < 230 * quantia; i++) {  // pedrinhas claras soltas, mais juntas à direita
-      c.fillStyle = rgba(o.grao, .35 + acaso() * .65);
+    for (const [x, y, raio, alfa] of pedras) {
+      c.fillStyle = rgba(o.grao, alfa);
       c.beginPath();
-      c.arc(l * (i % 3 ? acaso() : .72 + acaso() * .28), acaso() * a, (.6 + acaso() ** 3 * 2.2) * Math.max(m, .5), 0, 6.29);
+      c.arc(x, y, raio, 0, 6.29);
       c.fill();
     }
-    if (GRAOS.size > 3) GRAOS.clear();
+    if (GRAOS.size > 3) GRAOS.delete(GRAOS.keys().next().value);
     GRAOS.set(chave, tela);
     return tela;
   }

@@ -21,6 +21,7 @@ from nucleo import atualizacao
 from area import barra
 from nucleo import config
 from nucleo import idioma
+from nucleo import instancia
 from nucleo.idioma import tr
 from pesquisa import lancador
 from nucleo import midia
@@ -97,7 +98,9 @@ def main():
         sys.stdout = sys.stderr = open(config.DADOS / "winhub.log", "w", encoding="utf-8", buffering=1)
     try:
         midia.iniciar()
-    except OSError:
+    except OSError:  # já há um aberto: ele é chamado para a frente
+        if "--bandeja" in sys.argv or instancia.chamar():
+            return
         ctypes.windll.user32.MessageBoxW(None, tr("O WinHub já está aberto (veja o ícone perto do relógio)."),
                                          "WinHub", 0x40)
         return
@@ -138,6 +141,7 @@ def main():
         visivel.set()
         janela.show()
         janela.maximize()  # abre sempre ocupando a tela, mesmo que tenha sido reduzida
+        instancia.para_frente(janela)
         na_janela("window.acordar && acordar()")
 
     def sair(*_):
@@ -175,6 +179,7 @@ def main():
     icone = pystray.Icon("winhub", figura(), "WinHub", pystray.Menu(
         pystray.MenuItem(lambda _: tr("Abrir"), abrir, default=True), pystray.MenuItem(lambda _: tr("Sair"), sair)))
     icone.run_detached()
+    instancia.atender(abrir)
     threading.Thread(target=vigiar, args=(cfg, saindo, visivel, atualizar, icone), daemon=True).start()
 
     def ligar():
