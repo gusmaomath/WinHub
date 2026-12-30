@@ -18,11 +18,43 @@ const Animados = (() => {
     c.fillRect(x - r, y - r, r * 2, r * 2);
   };
 
+  const hex = v => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
+  const rgba = (cor, alfa) => `rgba(${hex(cor).join()},${Math.min(1, alfa)})`;
+  const escurecer = (cor, f) => `rgb(${hex(cor).map(x => Math.round(x * (1 - Math.min(1, f)))).join()})`;
+
+  // o que cada papel deixa mudar: [chave, nome, padrão, mínimo, máximo] ou, com lista, as opções
+  const C = (chave, nome, padrao) => ({chave, nome, tipo: "color", padrao});
+  const N = (chave, nome, padrao, min, max) => ({chave, nome, tipo: "slider", padrao, min, max});
+  const B = (chave, nome, padrao) => ({chave, nome, tipo: "bool", padrao});
+  const L = (chave, nome, padrao, opcoes) => ({chave, nome, tipo: "combo", padrao, opcoes});
+  const VELOCIDADE = N("velocidade", "Velocidade", 100, 0, 300);
+  const OPCOES = {
+    areia: [C("ceu", "Céu", "#1d1a22"), C("fundo", "Fundo", "#0b0a0e"), C("dunas", "Dunas", "#2e2836"), C("brilho", "Luz", "#5c4880"),
+      N("graos", "Grãos no ar", 260, 0, 700)],
+    aurora: [C("ceu", "Céu", "#050b1d"), C("horizonte", "Horizonte", "#0b1f2e"), C("cor1", "Luz 1", "#39ef94"), C("cor2", "Luz 2", "#39efe4"),
+      C("cor3", "Luz 3", "#b839ef"), N("intensidade", "Intensidade", 100, 10, 300)],
+    ondas: [C("cor1", "Cor do alto", "#141a46"), C("cor2", "Cor do meio", "#3b1d5e"), C("cor3", "Cor de baixo", "#7a2d63"),
+      C("onda", "Cor das ondas", "#2850be"), N("altura", "Altura das ondas", 100, 0, 300)],
+    estrelas: [C("ceu", "Céu", "#02030a"), C("meio", "Meio", "#0a0f25"), C("base", "Horizonte", "#1a1533"),
+      N("estrelas", "Estrelas", 420, 50, 900), B("cadente", "Estrela cadente", true)],
+    bolhas: [C("fundo", "Fundo", "#101020"), N("tom", "Tom das luzes", 200, 0, 360), N("quantidade", "Quantidade", 14, 3, 30)],
+    horizonte: [C("ceu", "Céu", "#0b0522"), C("rosa", "Céu baixo", "#a02a78"), C("sol1", "Sol no alto", "#ffd86b"),
+      C("sol2", "Sol embaixo", "#ff3d8a"), C("grade", "Grade", "#78dcff"), C("chao", "Chão", "#1a0634")],
+    particulas: [L("estilo", "Movimento", "orbitar", [["orbitar", "Orbitar"], ["subir", "Subir"], ["cair", "Cair"]]), C("fundo", "Fundo", "#070a1c"),
+      C("cor1", "Cor 1", "#00a799"), C("cor2", "Cor 2", "#ff5b35"), N("quantidade", "Quantidade", 160, 10, 500), N("brilho", "Brilho", 40, 0, 100)],
+    bandeira: [C("cor1", "Cor 1", "#00a799"), C("cor2", "Cor 2", "#f3f1eb"), C("fundo", "Fundo", "#0a0e22"), N("faixas", "Faixas", 7, 2, 15)],
+    helice: [C("fundo", "Fundo", "#05070f"), C("cor1", "Fita 1", "#00a799"), C("cor2", "Fita 2", "#ff5b35")],
+    tunel: [L("forma", "Forma", "quadrado", [["quadrado", "Quadrados"], ["circulo", "Círculos"]]), C("fundo", "Fundo", "#05020f"),
+      C("cor1", "Cor 1", "#00a799"), C("cor2", "Cor 2", "#a02a78"), N("quantidade", "Comprimento", 18, 6, 40), N("torcao", "Torção", 30, 0, 100)],
+  };
+  Object.values(OPCOES).forEach(lista => lista.push(VELOCIDADE));
+  const completas = (tema, escolhidas) => ({...Object.fromEntries((OPCOES[tema] || []).map(x => [x.chave, x.padrao])), ...(escolhidas || {})});
+
   const TEMAS = {
-    areia(c, l, a, t) {
-      c.fillStyle = degrade(c, 0, 0, 0, a, [[0, "#1d1a22"], [1, "#0b0a0e"]]);
+    areia(c, l, a, t, o) {
+      c.fillStyle = degrade(c, 0, 0, 0, a, [[0, o.ceu], [1, o.fundo]]);
       c.fillRect(0, 0, l, a);
-      luz(c, l * .5, a * .45, Math.max(l, a) * .6, "rgba(92,72,128,.35)");
+      luz(c, l * .5, a * .45, Math.max(l, a) * .6, rgba(o.brilho, .35));
       // dunas em camadas que se movem devagar
       for (let k = 0; k < 9; k++) {
         const base = a * (.52 + k * .06);
@@ -34,53 +66,53 @@ const Animados = (() => {
         }
         c.lineTo(l, a);
         c.fillStyle = degrade(c, 0, base - a * .05, 0, base + a * .12,
-                              [[0, `hsl(265 14% ${17 - k * 1.3}%)`], [1, "#08070a"]]);
+                              [[0, escurecer(o.dunas, k * .075)], [1, "#08070a"]]);
         c.fill();
       }
       const r = sorteio(7);
       c.fillStyle = "rgba(200,190,230,.5)";
-      for (let i = 0; i < 260; i++) {
+      for (let i = 0; i < o.graos; i++) {
         const x = (r() * l + t * (4 + r() * 16)) % l, y = r() * a + Math.sin(t * .4 + i) * 6;
         const s = r() * 1.8 * Math.max(l, a) / 1920;
         c.fillRect(x, y, s, s);
       }
     },
-    aurora(c, l, a, t) {
-      c.fillStyle = degrade(c, 0, 0, 0, a, [[0, "#050b1d"], [1, "#0b1f2e"]]);
+    aurora(c, l, a, t, o) {
+      c.fillStyle = degrade(c, 0, 0, 0, a, [[0, o.ceu], [1, o.horizonte]]);
       c.fillRect(0, 0, l, a);
       c.globalCompositeOperation = "lighter";
-      [[150, .30], [175, .42], [280, .36]].forEach(([tom, altura], k) => {
+      [[o.cor1, .30], [o.cor2, .42], [o.cor3, .36]].forEach(([tom, altura], k) => {
         for (let x = 0; x < l; x += 10) {
           const u = x / l;
           const y = a * (altura + Math.sin(u * 4 + t * .18 + k * 2) * .09 + Math.sin(u * 11 - t * .11 + k) * .035);
           const h = a * (.22 + .09 * Math.sin(u * 23 + t * .5 + k * 3));
           c.fillStyle = degrade(c, 0, y - h, 0, y + h * .25,
-                                [[0, "transparent"], [.8, `hsla(${tom},85%,58%,.11)`], [1, "transparent"]]);
+                                [[0, "transparent"], [.8, rgba(tom, .11 * o.intensidade / 100)], [1, "transparent"]]);
           c.fillRect(x, y - h, 11, h * 1.25);
         }
       });
       c.globalCompositeOperation = "source-over";
     },
-    ondas(c, l, a, t) {
-      c.fillStyle = degrade(c, 0, 0, l, a, [[0, "#141a46"], [.55, "#3b1d5e"], [1, "#7a2d63"]]);
+    ondas(c, l, a, t, o) {
+      c.fillStyle = degrade(c, 0, 0, l, a, [[0, o.cor1], [.55, o.cor2], [1, o.cor3]]);
       c.fillRect(0, 0, l, a);
       for (let k = 0; k < 5; k++) {
         c.beginPath();
         c.moveTo(0, a);
         for (let x = 0; x <= l + 16; x += 16) {
-          c.lineTo(x, a * (.5 + k * .09) + Math.sin(x / l * (6 + k) + t * (.25 + k * .06) + k) * a * .06);
+          c.lineTo(x, a * (.5 + k * .09) + Math.sin(x / l * (6 + k) + t * (.25 + k * .06) + k) * a * .06 * o.altura / 100);
         }
         c.lineTo(l, a);
-        c.fillStyle = `rgba(${40 + k * 12},${90 - k * 10},${190 - k * 8},.24)`;
+        c.fillStyle = rgba(o.onda, .24);
         c.fill();
       }
     },
-    estrelas(c, l, a, t) {
-      c.fillStyle = degrade(c, 0, 0, 0, a, [[0, "#02030a"], [.7, "#0a0f25"], [1, "#1a1533"]]);
+    estrelas(c, l, a, t, o) {
+      c.fillStyle = degrade(c, 0, 0, 0, a, [[0, o.ceu], [.7, o.meio], [1, o.base]]);
       c.fillRect(0, 0, l, a);
       luz(c, l * .72, a * .3, Math.max(l, a) * .45, "rgba(80,60,160,.22)");
       const r = sorteio(11), escala = Math.max(l, a) / 1920;
-      for (let i = 0; i < 420; i++) {
+      for (let i = 0; i < o.estrelas; i++) {
         const x = r() * l, y = r() * a, s = (r() ** 3 * 2.6 + .4) * escala, fase = r() * 6.28;
         c.globalAlpha = .35 + .65 * Math.abs(Math.sin(t * (.2 + r() * .8) + fase));
         c.fillStyle = r() > .85 ? "#bcd0ff" : "#fff";
@@ -90,7 +122,7 @@ const Animados = (() => {
       }
       c.globalAlpha = 1;
       const volta = t % 11;
-      if (volta < 1) {  // estrela cadente
+      if (o.cadente && volta < 1) {  // estrela cadente
         const x = l * (.15 + volta * .5), y = a * (.1 + volta * .22);
         c.strokeStyle = degrade(c, x - l * .08, y - a * .035, x, y, [[0, "transparent"], [1, `rgba(255,255,255,${1 - volta})`]]);
         c.lineWidth = 2 * escala;
@@ -100,37 +132,37 @@ const Animados = (() => {
         c.stroke();
       }
     },
-    bolhas(c, l, a, t) {
-      c.fillStyle = "#101020";
+    bolhas(c, l, a, t, o) {
+      c.fillStyle = o.fundo;
       c.fillRect(0, 0, l, a);
       const r = sorteio(23), m = Math.max(l, a);
       c.globalCompositeOperation = "lighter";
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < o.quantidade; i++) {
         const x = l * (r() + .12 * Math.sin(t * (.05 + r() * .1) + i));
         const y = a * (r() + .14 * Math.cos(t * (.04 + r() * .09) + i * 2));
-        luz(c, x, y, m * (.12 + r() * .22), `hsla(${200 + r() * 160},80%,55%,.33)`);
+        luz(c, x, y, m * (.12 + r() * .22), `hsla(${o.tom + r() * 160},80%,55%,.33)`);
       }
       c.globalCompositeOperation = "source-over";
     },
-    horizonte(c, l, a, t) {
+    horizonte(c, l, a, t, o) {
       const h = a * .62;
-      c.fillStyle = degrade(c, 0, 0, 0, h, [[0, "#0b0522"], [.65, "#2b0b4e"], [1, "#a02a78"]]);
+      c.fillStyle = degrade(c, 0, 0, 0, h, [[0, o.ceu], [.65, "#2b0b4e"], [1, o.rosa]]);
       c.fillRect(0, 0, l, h);
       const raio = Math.min(l, a) * .2;
       c.save();
       c.beginPath();
       c.rect(0, 0, l, h);
       c.clip();
-      c.fillStyle = degrade(c, 0, h - raio * 1.5, 0, h, [[0, "#ffd86b"], [1, "#ff3d8a"]]);
+      c.fillStyle = degrade(c, 0, h - raio * 1.5, 0, h, [[0, o.sol1], [1, o.sol2]]);
       c.beginPath();
       c.arc(l / 2, h - raio * .45, raio, 0, 7);
       c.fill();
       c.fillStyle = "#3a1060";
       for (let i = 0; i < 6; i++) c.fillRect(0, h - raio * .75 + i * raio * .13, l, raio * .012 * (i + 2));
       c.restore();
-      c.fillStyle = degrade(c, 0, h, 0, a, [[0, "#1a0634"], [1, "#05020f"]]);
+      c.fillStyle = degrade(c, 0, h, 0, a, [[0, o.chao], [1, "#05020f"]]);
       c.fillRect(0, h, l, a - h);
-      c.strokeStyle = "rgba(120,220,255,.55)";
+      c.strokeStyle = rgba(o.grade, .55);
       c.lineWidth = Math.max(1, a / 900);
       c.beginPath();
       for (let i = 0; i < 16; i++) {
@@ -143,6 +175,76 @@ const Animados = (() => {
         c.lineTo(l / 2 + i * l * .16, a);
       }
       c.stroke();
+    },
+    particulas(c, l, a, t, o) {
+      c.fillStyle = o.fundo;
+      c.fillRect(0, 0, l, a);
+      const r = sorteio(31), m = Math.max(l, a);
+      c.globalCompositeOperation = "lighter";
+      for (let i = 0; i < o.quantidade; i++) {
+        const u = r(), v = r(), f = .3 + r(), cor = r() > .5 ? o.cor1 : o.cor2;
+        let x = u * l, y = v * a;
+        if (o.estilo === "subir") y = ((v - t * .02 * f) % 1 + 1) % 1 * a;
+        else if (o.estilo === "cair") y = (v + t * .03 * f) % 1 * a;
+        else {
+          const raio = (.05 + v * .55) * m, ang = u * 6.283 + t * .12 * f;
+          x = l / 2 + Math.cos(ang) * raio;
+          y = a / 2 + Math.sin(ang) * raio * .55;
+        }
+        luz(c, x + Math.sin(t * f + i) * 6, y, (2 + r() * 6) * m / 1920 * (1 + o.brilho / 40), rgba(cor, .8));
+      }
+      c.globalCompositeOperation = "source-over";
+    },
+    bandeira(c, l, a, t, o) {
+      c.fillStyle = o.fundo;
+      c.fillRect(0, 0, l, a);
+      const x0 = l * .18, larg = l * .64, alt = a * .5, passo = Math.max(3, l / 320);
+      for (let x = 0; x < larg; x += passo) {
+        const u = x / larg, onda = Math.sin(u * 9 - t * 2) * alt * .08 * u, y = a * .25 + onda;
+        const sombra = .25 * Math.max(0, Math.cos(u * 9 - t * 2)) * u;
+        for (let k = 0; k < o.faixas; k++) {
+          c.fillStyle = escurecer(k % 2 ? o.cor2 : o.cor1, sombra);
+          c.fillRect(x0 + x, y + k * alt / o.faixas, passo + 1, alt / o.faixas + 1);
+        }
+      }
+    },
+    helice(c, l, a, t, o) {
+      c.fillStyle = o.fundo;
+      c.fillRect(0, 0, l, a);
+      luz(c, l / 2, a / 2, Math.max(l, a) * .5, rgba(o.cor1, .14));
+      const passos = 34, raio = l * .08, m = Math.max(l, a) / 1920;
+      for (let i = 0; i < passos; i++) {
+        const y = a * (i + .5) / passos, f = i * .36 + t * .8, x1 = l / 2 + Math.sin(f) * raio, x2 = l / 2 - Math.sin(f) * raio;
+        c.strokeStyle = rgba(o.cor2, .35);
+        c.lineWidth = 2 * m;
+        c.beginPath();
+        c.moveTo(x1, y);
+        c.lineTo(x2, y);
+        c.stroke();
+        for (const [x, cor, frente] of [[x1, o.cor1, Math.cos(f)], [x2, o.cor2, -Math.cos(f)]]) {
+          c.fillStyle = rgba(cor, .55 + .45 * Math.max(0, frente));
+          c.beginPath();
+          c.arc(x, y, (6 + 3 * frente) * m, 0, 7);
+          c.fill();
+        }
+      }
+    },
+    tunel(c, l, a, t, o) {
+      c.fillStyle = o.fundo;
+      c.fillRect(0, 0, l, a);
+      const m = Math.max(l, a);
+      c.lineWidth = Math.max(1, m / 700);
+      for (let i = o.quantidade - 1; i >= 0; i--) {
+        const p = ((i + t * .25) % o.quantidade) / o.quantidade, raio = p ** 2.4 * m * .75;
+        c.strokeStyle = rgba(i % 2 ? o.cor1 : o.cor2, Math.min(1, p * 2));
+        c.beginPath();
+        if (o.forma === "circulo") c.arc(l / 2, a / 2, raio, 0, 7);
+        else {
+          const giro = p * o.torcao / 40;
+          for (let k = 0; k <= 4; k++) c.lineTo(l / 2 + Math.cos(giro + k * 1.5708) * raio, a / 2 + Math.sin(giro + k * 1.5708) * raio);
+        }
+        c.stroke();
+      }
     },
   };
 
@@ -158,18 +260,20 @@ const Animados = (() => {
       const l = tela.clientWidth, a = tela.clientHeight;
       if (!l || !a) return;
       const mudou = tela.width !== l || tela.height !== a;
-      if (ultimo && pausado() && !mudou) return;
-      if (ultimo && !pausado()) tempo += Math.min(agora - ultimo, 100) / 1000 * (+tela.dataset.velocidade || 1);
+      if (ultimo && pausado() && !mudou && !tela.dataset.sujo) return;
+      const o = completas(tema, tela.opcoes);
+      if (ultimo && !pausado()) tempo += Math.min(agora - ultimo, 100) / 1000 * (+tela.dataset.velocidade || 1) * o.velocidade / 100;
+      delete tela.dataset.sujo;
       ultimo = agora;
       if (mudou) { tela.width = l; tela.height = a; }
-      TEMAS[tema](c, l, a, tempo);
+      TEMAS[tema](c, l, a, tempo, o);
     }
     requestAnimationFrame(quadro);
     return tela;
   }
 
   // um quadro só, para miniaturas
-  const desenhar = (tema, tela) => TEMAS[tema] && TEMAS[tema](tela.getContext("2d"), tela.width, tela.height, 20);
+  const desenhar = (tema, tela, opcoes) => TEMAS[tema] && TEMAS[tema](tela.getContext("2d"), tela.width, tela.height, 20, completas(tema, opcoes));
 
-  return {criar, desenhar, temas: Object.keys(TEMAS)};
+  return {criar, desenhar, temas: Object.keys(TEMAS), opcoes: tema => OPCOES[tema] || [], completas};
 })();

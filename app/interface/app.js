@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const NOMES = {relogio: "Relógio", sistema: "Computador", clima: "Temperatura", mercado: "Mercado", texto: "Texto", imagem: "Imagem", midia: "Mídia"};
-const ICONES = {relogio: "12:00", clima: "23°", sistema: "▮▮▯", mercado: "▲▼", midia: "♫", texto: "Aa", imagem: "▣"};
+const ICONES = {relogio: "12:00", clima: "23°", sistema: "%", mercado: "▲▼", midia: "♫", texto: "Aa", imagem: "▣"};
 let S = null, monitor = null, selecionado = null, editando = null, historico = [];
 const quadros = new Map();  // id do monitor -> {caixa, iframe, pronto}
 let edQuadro = null, edMarcado = null, temporizador = null, edTemporizador = null;
@@ -84,8 +84,8 @@ function cenaDe(m) {
     elementos.push({id: "midia", tipo: "midia", x: (x + w / 2) / m.largura * 100, y: (y + h / 2) / m.altura * 100,
       tamanho: 14 * m.escala / Math.min(m.largura, m.altura) * 100, cartao: true, cor: "#ffffff"});
   }
-  if (fundo && fundo.tipo === "aovivo")  // na prévia, a imagem de capa do papel faz o papel de fundo
-    fundo = S.we_previas[m.id] ? {tipo: "imagem", url: S.we_previas[m.id], ajustes: {}, camadas: []} : null;
+  if (fundo && fundo.tipo === "aovivo")  // na prévia, o papel do Windows mostra o que ficaria por baixo
+    fundo = S.fundo_windows[m.id] ? {tipo: "imagem", url: S.fundo_windows[m.id], ajustes: {}, camadas: []} : null;
   return {encaixe: t.encaixe, zoom: t.zoom, px: t.px, py: t.py, fundo, elementos, efeitos: copia(t.efeitos || [])};
 }
 
@@ -131,7 +131,7 @@ function montarPalco() {
 
 function encaixarPalco() {
   const palco = $("palco"), ms = S.monitores;
-  if (!palco.clientWidth) return;
+  if (!palco.clientWidth || ms.some(m => !quadros.has(m.id))) return;  // ainda abrindo
   const x0 = Math.min(...ms.map(m => m.x)), y0 = Math.min(...ms.map(m => m.y));
   const larg = Math.max(...ms.map(m => m.x + m.largura)) - x0, alt = Math.max(...ms.map(m => m.y + m.altura)) - y0;
   const k = Math.min((palco.clientWidth - 70) / larg, (palco.clientHeight - 90) / alt);
@@ -184,7 +184,7 @@ function modelos() {
     espaco: 0, peso: 400, caixa: "normal", antes: "", depois: "", acentos: true, ...extra});
   const q = fonteIncluida("Quicksand");
   return [
-    ["Mond", {fonte: q, idioma: "en-US", entre: .5, tamanho: 9, partes: [
+    ["Amplo", {fonte: q, idioma: "en-US", entre: .5, tamanho: 9, partes: [
       parte("dia", "longo", 1, {fonte: anurati ? "arquivo:" + anurati : fonteIncluida("Michroma"), caixa: "alta", espaco: .45, acentos: false}),
       parte("data", "ponto", .34, {caixa: "alta", depois: ".", espaco: .08, peso: 500}),
       parte("hora", "24", .3, {antes: "- ", depois: " -", espaco: .08, peso: 500})]}],
@@ -241,7 +241,7 @@ function seletorDeFonte(valor, aoMudar, rotulo = "Fonte", herdar = false) {
   return campo(rotulo, s);
 }
 
-const abertas = new Set(["Proximidade das letras", "Modelos", "Desenho", "Aparência", "Fonte e cor"]);
+const abertas = new Set(["Widgets", "Tipo", "Fundo transparente", "Efeito", "Na área de trabalho", "Proximidade das letras", "Modelos", "Desenho", "Aparência", "Fonte e cor"]);
 function secao(titulo, ...partes) {
   const d = el("details", {open: abertas.has(titulo)}, el("summary", {textContent: titulo}), ...partes);
   d.ontoggle = () => d.open ? abertas.add(titulo) : abertas.delete(titulo);
@@ -508,11 +508,6 @@ function propriedades(e, aplicar, remover, redesenhar) {
         const r = await chamar("importar_fonte");
         S = r.estado;
         desenharTudo();
-      }), botao("Do Rainmeter", async () => {
-        const r = await chamar("importar_do_rainmeter");
-        S = r.estado;
-        desenharTudo();
-        avisar("Fontes do Rainmeter importadas.");
       }))), secaoDasLetras(e, aplicar));
   }
   if (e.tipo === "clima") partes.push(blocoCidade());
@@ -578,10 +573,8 @@ function desenharPainel() {
     return;
   }
   const n = S.monitores.findIndex(m => m.id === monitor);
-  const partes = [el("h3", {textContent: "Adicionar ao monitor " + (n + 1)}),
-    el("p", {classe: "fraco", textContent: "Widgets e fundo são desenhados pelo WinHub. Neste monitor, ele passa a cobrir o Wallpaper Engine."}),
-    el("div", {classe: "galeria"}, ...["relogio", "clima", "sistema", "mercado", "midia", "texto", "imagem"]
-      .map(tipo => el("button", {onclick: () => adicionar(tipo)}, el("i", {textContent: ICONES[tipo]}), NOMES[tipo]))),
+  const partes = [el("h3", {textContent: "Monitor " + (n + 1)}),
+    el("p", {classe: "fraco", textContent: "Adicione widgets pela lateral esquerda. O fundo e os widgets deste monitor são desenhados pelo WinHub."}),
     el("h3", {textContent: "Fundo"}),
     escolha("Arquivo", [["", "Papel de parede do Windows"], ...S.biblioteca.map(i => [i.id, i.nome])], t.fundo || "",
       v => mudarTela(tela => Object.assign(tela, {fundo: v || null, zoom: 1, px: 50, py: 50}))),
@@ -604,7 +597,7 @@ function desenharPainel() {
         atualizarPrevias();
       }) : null), ...secaoDeEfeitos(t)];
   if (item(t.fundo)?.tipo === "aovivo")
-    partes.push(texto("Ao vivo, o vidro dos widgets não enxerga o papel do Wallpaper Engine: use cor e brilho. As camadas dele ficam na aba Wallpaper Engine."));
+    partes.push(texto("Sem fundo próprio, o vidro dos widgets não enxerga o que está por baixo: use cor e brilho."));
   if (t.elementos.length) partes.push(el("h3", {textContent: "Neste monitor"}), el("div", {classe: "lista"},
     ...t.elementos.map(x => botao(NOMES[x.tipo] + (x.texto ? ": " + x.texto.slice(0, 20) : ""),
       () => { selecionado = x.id; desenharPainel(); atualizarPrevias(); }))));
@@ -654,14 +647,15 @@ async function mensagem(ev) {
 
 // ---------- Biblioteca ----------
 
-function miniaturaAnimada(tema) {
+function miniaturaAnimada(tema, opcoes, id) {
   const c = el("canvas", {classe: "miniatura", width: 432, height: 243});
-  Animados.desenhar(tema, c);
+  if (id) c.dataset.item = id;
+  Animados.desenhar(tema, c, opcoes);
   return c;
 }
-function miniatura(tipo, url) {
-  if (tipo === "animado") return miniaturaAnimada(url);
-  if (tipo === "aovivo") return el("div", {classe: "miniatura", textContent: "▶ ao vivo"});
+function miniatura(tipo, url, i) {
+  if (tipo === "animado") return miniaturaAnimada(url, i?.ajustes?.opcoes, i?.id);
+  if (tipo === "aovivo") return el("div", {classe: "miniatura", textContent: "▣"});
   if (!url) return el("div", {classe: "miniatura", textContent: tipo === "web" ? "🌐" : "⚠"});
   if (tipo === "video") {
     const v = el("video", {classe: "miniatura", src: url + "#t=0.5", muted: true, preload: "metadata", loop: true});
@@ -684,43 +678,68 @@ async function usar(id, destino) {
   avisar("Aplicado.");
 }
 
-function desenharBiblioteca() {
-  const q = $("busca").value.trim().toLowerCase(), f = $("filtro").value;
-  const lista = S.biblioteca.filter(i => (!f || i.tipo === f) && i.nome.toLowerCase().includes(q));
-  $("itens").replaceChildren(...(lista.length ? lista.map(i => el("div", {classe: "item"},
-    miniatura(i.tipo, i.tipo === "web" ? "" : i.url),
-    el("div", {classe: "corpo"}, el("b", {textContent: i.nome, title: i.nome}),
-      el("span", {classe: "fraco", textContent: !i.existe ? "arquivo não encontrado" : {video: "vídeo", imagem: "imagem", web: "página web", animado: "animado · vem com o WinHub", aovivo: "widgets por cima do papel do Wallpaper Engine"}[i.tipo]}),
-      el("div", {classe: "botoes"}, ...S.monitores.map((m, n) => botao("Tela " + (n + 1), () => usar(i.id, m.id))),
-        S.monitores.length > 1 ? botao("Todas", () => usar(i.id)) : null),
-      el("div", {classe: "botoes"}, ...(i.tipo === "aovivo" ? [] : i.incluido ? [botao("Copiar para editar", async () => {
-          const r = await chamar("duplicar", i.id);
-          S = r.estado;
-          editando = r.id;
-          desenharTudo();
-          abrirAba("editor");
-        })] : [botao("Editar", () => { editando = i.id; abrirAba("editor"); }),
-        botao("Excluir", async () => {
-          if (!await perguntar("Excluir da biblioteca?", `"${i.nome}" será apagado.`, "Excluir", true)) return;
-          S = await chamar("excluir", i.id);
-          desenharTudo();
-        }, "perigo")]))))) : [el("p", {classe: "fraco", textContent: "Nada encontrado."})]));
+const TIPOS_DA_BIBLIOTECA = [["", "Todos"], ["video", "Vídeos"], ["imagem", "Imagens e GIFs"], ["web", "Páginas web"], ["animado", "Animados"]];
+const DESCRICAO = {video: "vídeo", imagem: "imagem", web: "página web", animado: "animado · vem com o WinHub", aovivo: "o que já está na área de trabalho continua aparecendo"};
+let filtroBib = "", escolhido = null;
+function desenharCatalogo() {
+  const aba = document.querySelector(".aba.ativa").id, alvo = $("catalogo");
+  const lista = (titulo, botoes) => secao(titulo, el("div", {classe: "catalogo-lista"}, ...botoes));
+  const linha = (icone, nome, acao, classe = "") => el("button", {classe, onclick: acao}, el("i", {textContent: icone}), nome);
+  if (aba === "telas") alvo.replaceChildren(lista("Widgets", ["relogio", "clima", "sistema", "mercado", "midia", "texto", "imagem"]
+    .map(tipo => linha(ICONES[tipo], NOMES[tipo], () => adicionar(tipo)))));
+  else if (aba === "biblioteca") alvo.replaceChildren(lista("Tipo", TIPOS_DA_BIBLIOTECA.filter(([t]) => t !== "web" || S.biblioteca.some(i => i.tipo === "web")).map(([v, t]) =>
+    linha("•", t, () => { filtroBib = v; desenharCatalogo(); desenharBiblioteca(); }, filtroBib === v ? "ativa" : ""))));
+  else alvo.replaceChildren();
 }
-
-async function desenharWE() {
-  const r = await chamar("wallpaper_engine");
-  $("we_aviso").textContent = r.itens.length || r.cenas
-    ? (r.cenas ? `${r.cenas} do tipo "cena" não aparecem: o WinHub ainda não abre esse formato.` : "")
-    : "Nada encontrado neste computador.";
-  $("we").replaceChildren(...r.itens.map(i => el("div", {classe: "item"},
-    miniatura("imagem", i.previa_url),
+function desenharBiblioteca() {
+  const q = $("busca").value.trim().toLowerCase();
+  const lista = S.biblioteca.filter(i => (!filtroBib || i.tipo === filtroBib) && i.nome.toLowerCase().includes(q));
+  $("itens").replaceChildren(...(lista.length ? lista.map(i => el("div", {classe: "item" + (i.id === escolhido ? " sel" : ""),
+    onclick: () => { escolhido = i.id; desenharBiblioteca(); }},
+    miniatura(i.tipo, i.tipo === "web" ? "" : i.url, i),
     el("div", {classe: "corpo"}, el("b", {textContent: i.nome, title: i.nome}),
-      el("span", {classe: "fraco", textContent: i.tipo === "video" ? "vídeo" : "página web"}),
-      el("div", {classe: "botoes"}, botao("Adicionar à biblioteca", async () => {
-        S = await chamar("adicionar_do_wallpaper_engine", i.arquivo);
+      el("span", {classe: "fraco", textContent: !i.existe ? "arquivo não encontrado" : DESCRICAO[i.tipo]})))) : [el("p", {classe: "fraco", textContent: "Nada encontrado."})]));
+  painelBiblioteca();
+}
+function painelBiblioteca() {
+  const i = item(escolhido);
+  if (!i) return $("bib_painel").replaceChildren(el("h3", {textContent: "Nenhum item"}), texto("Clique num item para usar, editar ou excluir."));
+  $("bib_painel").replaceChildren(...[miniatura(i.tipo, i.tipo === "web" ? "" : i.url, i), el("h3", {textContent: i.nome}), texto(DESCRICAO[i.tipo]),
+    el("h3", {textContent: "Usar em"}),
+    el("div", {classe: "botoes"}, ...S.monitores.map((m, n) => botao("Tela " + (n + 1), () => usar(i.id, m.id))),
+      S.monitores.length > 1 ? botao("Todas", () => usar(i.id)) : null),
+    i.tipo === "aovivo" ? null : el("div", {classe: "botoes"}, ...(i.incluido ? [botao("Copiar para editar", async () => {
+        const r = await chamar("duplicar", i.id);
+        S = r.estado;
+        editando = r.id;
         desenharTudo();
-        avisar("Adicionado à biblioteca.");
-      }))))));
+        abrirAba("editor");
+      })] : [botao("Editar", () => { editando = i.id; abrirAba("editor"); }),
+      botao("Excluir", async () => {
+        if (!await perguntar("Excluir da biblioteca?", `"${i.nome}" será apagado.`, "Excluir", true)) return;
+        S = await chamar("excluir", i.id);
+        desenharTudo();
+      }, "perigo")])), ...opcoesDoFundo(i, painelBiblioteca)].filter(Boolean));
+}
+let opcoesEspera = null;
+function opcoesDoFundo(i, redesenhar) {
+  if (i.tipo !== "animado") return [];
+  const valores = Animados.completas(i.url, i.ajustes.opcoes);
+  const aplicar = () => {
+    document.querySelectorAll(`canvas[data-item="${i.id}"]`).forEach(c => Animados.desenhar(i.url, c, i.ajustes.opcoes));
+    atualizarPrevias();
+    if ($("editor").classList.contains("ativa")) previaEditor();
+    clearTimeout(opcoesEspera);
+    opcoesEspera = setTimeout(() => chamar("definir_opcoes", i.id, i.ajustes.opcoes || {}), 300);
+  };
+  const muda = (chave, v) => { i.ajustes.opcoes = {...i.ajustes.opcoes, [chave]: v}; aplicar(); };
+  return [el("h3", {textContent: "Opções do papel"}), ...Animados.opcoes(i.url).map(o => {
+    const v = valores[o.chave], mudar = x => muda(o.chave, x);
+    if (o.tipo === "color") return seletorDeCor(o.nome, v, mudar);
+    if (o.tipo === "bool") return marca(o.nome, v, mudar);
+    if (o.tipo === "combo") return escolha(o.nome, o.opcoes, v, mudar);
+    return faixa(o.nome, v, o.min, o.max, 1, mudar);
+  }), el("div", {classe: "botoes"}, botao("Voltar ao original", () => { i.ajustes.opcoes = {}; aplicar(); redesenhar(); }))];
 }
 
 async function importados(novos, recusados) {
@@ -797,6 +816,7 @@ function painelEditor() {
     guardarItem();
   };
   $("ed_painel").replaceChildren(...[el("h3", {textContent: "Item"}), campo("Nome", nome),
+    ...opcoesDoFundo(i, painelEditor),
     el("h3", {textContent: "Filtros"}),
     faixa("Brilho", a.brilho ?? 100, 20, 180, 1, v => ajuste("brilho", v)),
     faixa("Contraste", a.contraste ?? 100, 50, 150, 1, v => ajuste("contraste", v)),
@@ -805,7 +825,7 @@ function painelEditor() {
     campo("Cor por cima", tom),
     faixa("Força da cor", a.tomForca ?? 0, 0, 80, 1, v => ajuste("tomForca", v)),
     i.tipo === "video" ? faixa("Velocidade", a.velocidade ?? 100, 25, 200, 5, v => ajuste("velocidade", v)) : null,
-    el("div", {classe: "botoes"}, botao("Zerar filtros", () => { i.ajustes = {}; painelEditor(); previaEditor(); guardarItem(); })),
+    el("div", {classe: "botoes"}, botao("Zerar filtros", () => { i.ajustes = i.ajustes.opcoes ? {opcoes: i.ajustes.opcoes} : {}; painelEditor(); previaEditor(); guardarItem(); })),
     el("h3", {textContent: "Camadas"}),
     el("div", {classe: "botoes"}, botao("＋ Texto", () => novaCamada("texto")), botao("＋ Imagem", () => novaCamada("imagem"))),
     el("div", {classe: "lista"}, ...i.camadas.map(c => botao(NOMES[c.tipo] + (c.texto ? ": " + c.texto.slice(0, 20) : ""),
@@ -833,7 +853,7 @@ async function opcao(nome, valor) { S = await chamar("opcao", nome, valor); dese
 const TEMAS_DA_BUSCA = [["vidro", "Vidro líquido"], ["cristal", "Cristal"], ["fosco", "Fosco"], ["escuro", "Escuro"],
   ["claro", "Claro"], ["solido", "Sólido"], ["gradiente", "Gradiente"], ["contorno", "Contorno"], ["neon", "Neon"],
   ["linha", "Régua"], ["nenhum", "Sem fundo"]];
-const EXEMPLOS = [{nome: "Spotify", detalhe: "Programa", tipo: "programa"}, {nome: "Steam", detalhe: "Programa", tipo: "programa"},
+const EXEMPLOS = [{nome: "Paint", detalhe: "Programa", tipo: "programa"}, {nome: "Terminal", detalhe: "Programa", tipo: "programa"},
   {nome: "Documentos", detalhe: "Pasta", tipo: "arquivo"}, {nome: "1.234,56 * 2 = 2.469,12", detalhe: "Enter copia", tipo: "conta"},
   {nome: "github.com", detalhe: "Abrir no navegador", tipo: "site"}, {nome: "Pesquisar na web", detalhe: "clima amanhã", tipo: "web"},
   {nome: "Bloco de Notas", detalhe: "Programa", tipo: "programa"}, {nome: "Calculadora", detalhe: "Programa", tipo: "programa"},
@@ -846,7 +866,7 @@ function fundoDaPrevia() {
   if (i && i.tipo === "imagem" && i.existe) return i.url;
   if (i && i.tipo === "animado") {
     const c = el("canvas", {width: 960, height: 600});
-    Animados.desenhar(i.url, c);
+    Animados.desenhar(i.url, c, i.ajustes.opcoes);
     return c.toDataURL("image/jpeg", .9);
   }
   return S.fundo_windows[m.id] || "";
@@ -941,18 +961,12 @@ function mudarBarra() {
   clearTimeout(barraTempo);
   barraTempo = setTimeout(() => chamar("barra_salvar", B.ajustes), 150);
 }
-function cartaoLargo(titulo, ...partes) {
-  const c = cartao(titulo, el("div", {classe: "duas"}, ...partes));
-  c.classList.add("largo");
-  return c;
-}
 async function desenharBarra(novo) {
   B = novo || await chamar("barra_estado");
   const a = B.ajustes, w = B.windows;
   const grupo = (titulo, onde) => {
     const estado = a[onde];
-    return cartao(titulo,
-      el("div", {classe: "mini-tela", id: "previa_" + onde}),
+    return secao(titulo,
       faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(); }),
       faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(); }),
       faixa("Folga em cima e embaixo", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(); }),
@@ -969,7 +983,7 @@ async function desenharBarra(novo) {
     ["Discreta", {opacidade: 35, forca: 0, raio: 0, margem_x: 0, margem_y: 0}]];
   const transparente = a.ligado && a.transparente;
   $("barra_opcoes").replaceChildren(...[
-    cartaoLargo("Fundo transparente",
+    secao("Fundo transparente",
       marca("Só os ícones, sem o fundo", transparente, async v => {
         a.transparente = v;
         if (v) a.ligado = true;
@@ -977,8 +991,8 @@ async function desenharBarra(novo) {
         desenharBarra(await chamar("barra_salvar", a));
       }),
       texto("O WinHub carrega um componente próprio dentro do Explorer. Ao fechar o programa, o fundo volta."),
-      B.aviso ? el("div", {classe: "alerta largo", textContent: B.aviso}) : null),
-    transparente ? null : cartaoLargo("Efeito",
+      B.aviso ? el("div", {classe: "alerta", textContent: B.aviso}) : null),
+    transparente ? null : secao("Efeito",
       marca("Controlar a barra", a.ligado, v => { a.ligado = v; mudarBarra(); }),
       faixa("Opacidade com o mouse em cima", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
       campo("Estilo pronto", el("div", {classe: "segmentos"}, ...estilos.map(([nome, p]) => botao(nome, () => {
@@ -992,7 +1006,7 @@ async function desenharBarra(novo) {
       campo("Área de trabalho e janela iguais", botao("Copiar para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
     transparente ? null : grupo("Na área de trabalho", "area"),
     transparente ? null : grupo("Com janela maximizada", "janela"),
-    cartaoLargo("Comportamento do Windows",
+    secao("Comportamento do Windows",
       windows("Ícones", "alinhamento", [["0", "À esquerda"], ["1", "No centro"]]),
       windows("Pesquisa", "pesquisa", [["0", "Escondida"], ["1", "Só ícone"], ["2", "Caixa"], ["3", "Ícone e texto"]]),
       windows("Visão de tarefas", "visao_tarefas", simNao),
@@ -1008,33 +1022,8 @@ async function desenharBarra(novo) {
       windows("Cor de destaque na barra", "cor_destaque", simNao),
       windows("Tema do Windows", "tema_claro", [["0", "Escuro"], ["1", "Claro"]]),
       windows("Efeitos de transparência", "transparencia", simNao)),
-    Object.assign(texto("A opacidade vale para a barra inteira, ícones juntos. Encurtar os lados corta o que estiver nas pontas. As opções do Windows continuam valendo com o WinHub fechado."), {className: "fraco largo"})].filter(Boolean));
+    texto("A opacidade vale para a barra inteira, ícones juntos. Encurtar os lados corta o que estiver nas pontas. As opções do Windows continuam valendo com o WinHub fechado.")].filter(Boolean));
   previaDaBarra();
-}
-
-// ---------- camadas do Wallpaper Engine ----------
-
-const corParaHex = v => "#" + String(v).split(" ").map(x => Math.round(Math.min(1, Math.max(0, +x)) * 255).toString(16).padStart(2, "0")).join("");
-const hexParaCor = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(5)).join(" ");
-let weEspera = null;
-function weDefinir(numero, chave, valor) {
-  clearTimeout(weEspera);
-  weEspera = setTimeout(() => chamar("we_definir", numero, chave, valor), 250);
-}
-function controleWE(t, p) {
-  if (p.tipo === "bool") return marca(p.nome, p.valor, v => chamar("we_definir", t.numero, p.chave, v));
-  if (p.tipo === "color") return seletorDeCor(p.nome, corParaHex(p.valor), v => weDefinir(t.numero, p.chave, hexParaCor(v)));
-  if (p.tipo === "combo") return escolha(p.nome, p.opcoes, String(p.valor), v => chamar("we_definir", t.numero, p.chave, v));
-  return faixa(p.nome, p.valor, p.min, p.max, p.fracao ? 0.01 : 1, v => weDefinir(t.numero, p.chave, v));
-}
-async function desenharCamadas(dados) {
-  const telas = dados || await chamar("we_estado").catch(() => []);
-  $("we_camadas").replaceChildren(...(telas.length ? telas.map(t => cartao(`Monitor ${t.monitor + 1} · ${t.nome}`,
-    t.previa ? el("img", {classe: "miniatura", src: t.previa}) : "",
-    t.escondido ? el("div", {classe: "alerta", textContent: "O WinHub está cobrindo este monitor. Na aba Telas, escolha o fundo “Wallpaper Engine (ao vivo)” para ver as camadas."}) : "",
-    ...(t.props.length ? t.props.map(p => controleWE(t, p)) : [texto("Este papel não tem opções para mudar.")]),
-    el("div", {classe: "botoes"}, botao("Desfazer o que mudei aqui", async () => desenharCamadas(await chamar("we_restaurar", t.numero))))))
-    : [texto("Não achei o Wallpaper Engine com um papel em uso.")]));
 }
 
 const claroNoWindows = matchMedia("(prefers-color-scheme: light)");
@@ -1051,20 +1040,21 @@ function desenharAjustes() {
       v => opcao("tema", v))),
     cartao("Sistema", marca("Iniciar com o Windows", S.inicia, v => opcao("inicia", v)),
       marca("Pausar o fundo quando uma janela cobrir o monitor", S.pausar, v => opcao("pausar", v)),
-      marca("Travar o cartão de mídia", S.travar_widgets, v => opcao("travar_widgets", v))),
-    cartao("Atualização", texto("Versão " + S.versao), marca("Atualizar sozinho", S.autoatualizar, v => opcao("autoatualizar", v)),
-      botao("Procurar atualizações", async () => {
-        aviso.textContent = "procurando…";
-        const u = await chamar("procurar_atualizacao").catch(() => null);
-        aviso.textContent = u ? u.texto : "";
-        if (!u || !u.nova || !u.pode_instalar) return;
-        if (!await perguntar(`Versão ${u.nova} disponível`, `Você está na ${u.atual}. Atualizar agora? O WinHub fecha e abre de novo sozinho.`, "Atualizar")) return;
-        aviso.textContent = "baixando a atualização…";
-        aviso.textContent = await chamar("atualizar_agora").catch(() => "") || "";
-      }), aviso),
-    cartao("Privacidade", texto("Seus arquivos e ajustes ficam na pasta dados, neste computador."),
-      texto("A internet é usada para atualizações, para o clima da cidade escolhida (Open-Meteo, CC BY 4.0), para as cotações dos widgets de mercado e nas buscas que você pedir."),
-      texto("Com a busca em liquid glass, a parte da tela atrás dela é fotografada só na memória para fazer o efeito.")));
+      marca("Travar o cartão de mídia", S.travar_widgets, v => opcao("travar_widgets", v))));
+  $("aj_painel").replaceChildren(el("h3", {textContent: "Atualização"}), texto("Versão " + S.versao),
+    marca("Atualizar sozinho", S.autoatualizar, v => opcao("autoatualizar", v)),
+    el("div", {classe: "botoes"}, botao("Procurar atualizações", async () => {
+      aviso.textContent = "procurando…";
+      const u = await chamar("procurar_atualizacao").catch(() => null);
+      aviso.textContent = u ? u.texto : "";
+      if (!u || !u.nova || !u.pode_instalar) return;
+      if (!await perguntar(`Versão ${u.nova} disponível`, `Você está na ${u.atual}. Atualizar agora? O WinHub fecha e abre de novo sozinho.`, "Atualizar")) return;
+      aviso.textContent = "baixando a atualização…";
+      aviso.textContent = await chamar("atualizar_agora").catch(() => "") || "";
+    })), aviso,
+    el("h3", {textContent: "Privacidade"}), texto("Seus arquivos e ajustes ficam na pasta dados, neste computador."),
+    texto("A internet é usada para atualizações, para o clima da cidade escolhida (Open-Meteo, CC BY 4.0), para as cotações dos widgets de mercado e nas buscas que você pedir."),
+    texto("Com a busca em liquid glass, a parte da tela atrás dela é fotografada só na memória para fazer o efeito."));
 }
 
 // ---------- geral ----------
@@ -1072,7 +1062,7 @@ function desenharAjustes() {
 let dormindo = false;
 window.dormir = () => {
   dormindo = true;
-  for (const id of ["palco", "ed_moldura", "itens", "we", "lanc_previa", "barra_opcoes", "we_camadas"]) $(id).replaceChildren();
+  for (const id of ["palco", "ed_moldura", "itens", "lanc_previa", "barra_opcoes", "bib_painel", "previa_area", "previa_janela"]) $(id).replaceChildren();
   quadroBusca = null;
   delete $("palco").dataset.assinatura;
   quadros.clear();
@@ -1083,13 +1073,14 @@ window.acordar = async () => {
   dormindo = false;
   S = await chamar("estado");
   desenharTudo();
-  if ($("biblioteca").classList.contains("ativa")) desenharWE();
 };
 
 function desenharTudo() {
   if (dormindo) return;
   if (!S.monitores.some(m => m.id === monitor)) monitor = S.monitores[0].id;
-  $("versao").textContent = "versão " + S.versao;
+  $("versao").textContent = "v" + S.versao;
+  cabecalho();
+  desenharCatalogo();
   montarPalco();
   desenharPainel();
   atualizarPrevias();
@@ -1100,21 +1091,28 @@ function desenharTudo() {
   if ($("editor").classList.contains("ativa")) desenharEditor();
 }
 
+function cabecalho() {
+  const aba = document.querySelector(".aba.ativa");
+  $("titulo").textContent = aba.dataset.titulo;
+  $("subtitulo").textContent = $("subtitulo").title = aba.dataset.sub;
+  document.querySelectorAll(".acoes").forEach(a => a.classList.toggle("ativa", a.dataset.de === aba.id));
+}
 function abrirAba(nome) {
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === nome));
+  document.querySelectorAll("nav>button").forEach(b => b.classList.toggle("ativa", b.dataset.aba === nome));
   document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a.id === nome));
+  cabecalho();
+  desenharCatalogo();
   if (nome === "telas") { encaixarPalco(); desenharPainel(); atualizarPrevias(); }
   if (nome === "editor") { edMarcado = null; desenharEditor(); }
-  if (nome === "biblioteca") { desenharBiblioteca(); desenharWE(); }
+  if (nome === "biblioteca") desenharBiblioteca();
   if (nome === "lancador") desenharBusca();
   if (nome === "barra") desenharBarra();
-  if (nome === "camadas") desenharCamadas();
 }
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
+document.querySelectorAll("nav>button").forEach(b => b.onclick = () => abrirAba(b.dataset.aba));
+document.querySelectorAll(".lado").forEach(b => b.onclick = () => b.classList.toggle("fechado", document.body.classList.toggle(b.dataset.lado)));
 $("desfazer").onclick = desfazer;
 $("busca").oninput = desenharBiblioteca;
-$("filtro").onchange = desenharBiblioteca;
 $("importar").onclick = async () => {
   const r = await chamar("importar");
   S = r.estado;
@@ -1130,7 +1128,15 @@ $("ed_copia").onclick = async () => {
   avisar("Cópia criada.");
 };
 addEventListener("message", mensagem);
-addEventListener("resize", () => { if (S) { encaixarPalco(); if ($("editor").classList.contains("ativa")) desenharEditor(); } });
+// a área central muda de tamanho com a janela e quando uma lateral é escondida
+const tamanhos = new ResizeObserver(() => {
+  if (!S || dormindo) return;
+  if ($("telas").classList.contains("ativa")) { encaixarPalco(); atualizarPrevias(); }
+  if ($("editor").classList.contains("ativa")) desenharEditor();
+  if ($("lancador").classList.contains("ativa")) enviarBusca();
+});
+tamanhos.observe($("palco"));
+for (const id of ["ed_moldura", "lanc_palco"]) tamanhos.observe(id === "ed_moldura" ? $(id).parentElement : $(id));
 addEventListener("keydown", e => {
   if (e.target.matches("input,textarea,select") || !$("telas").classList.contains("ativa")) return;
   if (e.key.startsWith("Arrow") || e.key === "Delete" || (e.ctrlKey && e.key === "z")) {

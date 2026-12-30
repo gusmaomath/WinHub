@@ -8,62 +8,68 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<header id="topo">
+  <div class="marca"><span class="logo"><i></i><i></i><i></i><i></i></span><b>WinHub</b><small id="versao"></small></div>
+  <div class="titulo"><h1 id="titulo"></h1><p id="subtitulo"></p></div>
+  <div class="acoes" data-de="biblioteca"><input type="search" id="busca" placeholder="Buscar"><button class="primario" id="importar">＋ Importar</button></div>
+  <div class="acoes" data-de="editor"><select id="ed_item"></select><button id="ed_copia">Salvar como cópia</button></div>
+  <div class="acoes" data-de="lancador" id="lanc_acoes"></div>
+  <div class="fim">
+    <button class="lado" data-lado="sem-esq" title="Mostrar ou esconder a lateral" aria-label="Mostrar ou esconder a lateral"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <button class="lado" data-lado="sem-dir" title="Mostrar ou esconder o painel" aria-label="Mostrar ou esconder o painel"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    <button id="desfazer" title="Ctrl+Z" disabled>↶ Desfazer</button>
+  </div>
+</header>
+<div id="corpo">
 <nav>
-  <div class="marca"><span class="logo"><i></i><i></i><i></i><i></i></span><b>WinHub</b></div>
   <button data-aba="telas" class="ativa"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Telas</button>
   <button data-aba="biblioteca"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 16l-5-5L5 21"/></svg>Biblioteca</button>
   <button data-aba="editor"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Editor</button>
-  <button data-aba="camadas"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Wallpaper Engine</button>
   <button data-aba="barra"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M8 17.5h.01M12 17.5h.01M16 17.5h.01"/></svg>Barra de tarefas</button>
   <button data-aba="lancador"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Lançador</button>
   <button data-aba="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Ajustes</button>
-  <small id="versao"></small>
+  <div id="catalogo"></div>
 </nav>
 <main>
-  <section id="telas" class="aba ativa">
-    <header><div><h1>Telas</h1><p>Arraste os widgets e o fundo direto na prévia. A roda do mouse dá zoom no fundo.</p></div>
-      <div><button id="desfazer" title="Ctrl+Z" disabled>↶ Desfazer</button></div></header>
+  <section id="telas" class="aba ativa" data-titulo="Telas" data-sub="Arraste os widgets e o fundo direto na prévia. A roda do mouse dá zoom no fundo.">
     <div class="dividido">
       <div class="palco" id="palco"></div>
       <aside id="painel"></aside>
     </div>
   </section>
-  <section id="biblioteca" class="aba">
-    <header><div><h1>Biblioteca</h1><p>Vídeos, GIFs e imagens. Solte arquivos aqui ou use Importar.</p></div>
-      <div><input type="search" id="busca" placeholder="Buscar"><select id="filtro"><option value="">Todos</option>
-        <option value="video">Vídeos</option><option value="imagem">Imagens e GIFs</option><option value="web">Páginas web</option></select>
-        <button class="primario" id="importar">＋ Importar</button></div></header>
-    <div class="rolagem"><div class="grade" id="itens"></div>
-      <h2>Do Wallpaper Engine</h2><p class="fraco" id="we_aviso"></p><div class="grade" id="we"></div></div>
+  <section id="biblioteca" class="aba" data-titulo="Biblioteca" data-sub="Vídeos, GIFs e imagens. Solte arquivos aqui ou use Importar.">
+    <div class="dividido">
+      <div class="rolagem"><div class="grade" id="itens"></div></div>
+      <aside id="bib_painel"></aside>
+    </div>
   </section>
-  <section id="editor" class="aba">
-    <header><div><h1>Editor</h1><p>Filtros, textos e imagens sobre o papel de parede. Vale para todo monitor que usar o item.</p></div>
-      <div><select id="ed_item"></select><button id="ed_copia">Salvar como cópia</button></div></header>
+  <section id="editor" class="aba" data-titulo="Editor" data-sub="Filtros, textos e imagens sobre o papel de parede.">
     <div class="dividido">
       <div class="palco"><div id="ed_moldura" class="moldura"></div><p class="fraco" id="ed_vazio">Importe um item na Biblioteca para editar.</p></div>
       <aside id="ed_painel"></aside>
     </div>
   </section>
-  <section id="lancador" class="aba">
-    <header><div><h1>Lançador</h1><p>Uma busca que abre de qualquer lugar: programas, arquivos, contas e web.</p></div></header>
+  <section id="barra" class="aba" data-titulo="Barra de tarefas" data-sub="Transparência, cor e o comportamento da barra do Windows.">
     <div class="dividido">
-      <div class="palco" id="lanc_palco"><div class="previa-busca" id="lanc_previa"></div><div id="lanc_acoes" class="botoes"></div></div>
+      <div class="palco previas"><figure><figcaption>Na área de trabalho</figcaption><div class="mini-tela" id="previa_area"></div></figure>
+        <figure><figcaption>Com janela maximizada</figcaption><div class="mini-tela" id="previa_janela"></div></figure></div>
+      <aside id="barra_opcoes"></aside>
+    </div>
+  </section>
+  <section id="lancador" class="aba" data-titulo="Lançador" data-sub="Uma busca que abre de qualquer lugar: programas, arquivos, contas e web.">
+    <div class="dividido">
+      <div class="palco" id="lanc_palco"><div class="previa-busca" id="lanc_previa"></div></div>
       <aside id="lanc"></aside>
     </div>
   </section>
-  <section id="camadas" class="aba">
-    <header><div><h1>Wallpaper Engine</h1><p>Ligue, desligue e troque as cores do papel em uso. Aparecem só as opções que o autor dele liberou.</p></div></header>
-    <div class="rolagem"><div class="cartoes" id="we_camadas"></div></div>
-  </section>
-  <section id="barra" class="aba">
-    <header><div><h1>Barra de tarefas</h1><p>Transparência, cor e o comportamento da barra do Windows.</p></div></header>
-    <div class="rolagem"><div class="cartoes" id="barra_opcoes"></div></div>
-  </section>
-  <section id="ajustes" class="aba">
-    <header><div><h1>Ajustes</h1><p>Como o WinHub se comporta no seu computador.</p></div></header>
-    <div class="rolagem"><div class="cartoes" id="opcoes"></div></div>
+  <section id="ajustes" class="aba" data-titulo="Ajustes" data-sub="Como o WinHub se comporta no seu computador.">
+    <div class="dividido">
+      <div class="rolagem"><div class="cartoes" id="opcoes"></div></div>
+      <aside id="aj_painel"></aside>
+    </div>
   </section>
 </main>
+</div>
 <div id="solte">Solte para importar</div>
 <div id="aviso"></div>
 <script src="app.js"></script>

@@ -1,1 +1,1 @@
-"""A área de trabalho: papel de parede, widgets, biblioteca, barra de tarefas e Wallpaper Engine."""
+"""A área de trabalho: papel de parede, widgets, biblioteca e barra de tarefas."""

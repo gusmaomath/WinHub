@@ -22,9 +22,8 @@ Aplicativos. As atualizações chegam sozinhas (dá para desligar em Ajustes).
 | Onde | Para que serve |
 | - | - |
 | **Telas** | Prévia dos seus monitores: arraste e redimensione papel de parede e widgets |
-| **Biblioteca** | Vídeos, GIFs e imagens seus, fundos animados e os vídeos e páginas do Wallpaper Engine |
+| **Biblioteca** | Vídeos, GIFs e imagens seus, e fundos animados com cores e controles |
 | **Editor** | Filtros, velocidade do vídeo, textos e imagens sobre o fundo |
-| **Wallpaper Engine** | Liga, desliga e recolore as camadas que o autor do papel liberou (experimental) |
 | **Barra de tarefas** | Opacidade, cor, cantos, barra flutuante e opções do Windows |
 | **Lançador** | `Ctrl + Shift + Espaço`: programas, arquivos, contas, web e comandos do Windows |
 | **Ajustes** | Claro ou escuro, início com o Windows e atualização |
@@ -37,7 +36,6 @@ o visual editável, e há 12 letras incluídas. **Efeitos:** chuva, neve, poeira
 
 - A barra transparente carrega um componente do WinHub dentro do Explorer: antivírus ou anti-cheat podem estranhar,
   e outro programa que mexa na barra impede o efeito.
-- Papéis do tipo "cena" do Wallpaper Engine não são reproduzidos.
 - Não mostra a temperatura do processador (exigiria rodar como administrador).
 
 ## Problemas comuns
@@ -62,5 +60,5 @@ Ajustes e histórico ficam na pasta `dados`, no seu computador. O programa usa a
 - [Desenvolver](docs/DESENVOLVER.md): rodar, montar e testar
 - [Publicar](docs/PUBLICAR.md): lançar uma versão
 
-Projeto independente, sem vínculo com Wallpaper Engine, Flow Launcher ou Rainmeter.
+Projeto independente, sem vínculo com a Microsoft.
 Licença em [LICENSE](LICENSE); as letras em `app/fontes` usam SIL OFL.

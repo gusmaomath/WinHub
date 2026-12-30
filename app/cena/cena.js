@@ -58,7 +58,11 @@ function desenharFundo() {
   m.style.transform = `scale(${cena.zoom || 1})`;
   m.style.filter = `brightness(${a.brilho ?? 100}%) contrast(${a.contraste ?? 100}%) ` +
     `saturate(${a.saturacao ?? 100}%) blur(${(a.desfoque || 0) / 10}vmin)`;
-  if (m.tagName === "CANVAS") m.dataset.velocidade = (a.velocidade || 100) / 100;
+  if (m.tagName === "CANVAS") {
+    m.dataset.velocidade = (a.velocidade || 100) / 100;
+    m.opcoes = a.opcoes;
+    m.dataset.sujo = "1";
+  }
   if (m.tagName === "VIDEO") {
     m.playbackRate = (a.velocidade || 100) / 100;
     m.defaultPlaybackRate = m.playbackRate;

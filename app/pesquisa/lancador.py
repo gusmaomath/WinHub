@@ -121,6 +121,8 @@ class Lancador:
         desktop.u.SetWindowLongPtrW(self.hwnd, -20, (ex & ~0x00040000) | 0x00000080)  # fora da barra de tarefas
         sem_canto = ctypes.c_int(1)  # quem arredonda é a página
         _dwm.DwmSetWindowAttribute(self.hwnd, 33, ctypes.byref(sem_canto), 4)
+        sem_borda = w.DWORD(0xFFFFFFFE)  # o Windows 11 contornaria a janela inteira, margem incluída
+        _dwm.DwmSetWindowAttribute(self.hwnd, 34, ctypes.byref(sem_borda), 4)
         self._na_janela(self._ligar_perda_de_foco)
         self.busca.atualizar()
         self.atalho.ligar(self.config.dados["atalho"])

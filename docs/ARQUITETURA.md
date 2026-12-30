@@ -37,7 +37,6 @@ docs/                 esta documentação
 | `area/biblioteca` | arquivos importados e letras |
 | `area/barra` | barra de tarefas |
 | `area/barra_nativa` | carrega no Explorer a DLL de `app/nativo`, que deixa o fundo transparente |
-| `area/weengine` | camadas do Wallpaper Engine, pela linha de comando oficial dele |
 | `pesquisa/lancador` | janela da busca |
 | `pesquisa/busca` | programas, arquivos, contas e web |
 | `pesquisa/atalho` | atalho global |

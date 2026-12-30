@@ -36,9 +36,10 @@ ESTILOS_BUSCA = {
 # fundos animados que vêm com o programa (desenhados na própria cena, sem arquivo)
 INCLUIDOS = [{"id": "inc_" + c, "nome": n, "tipo": "animado", "arquivo": c, "ajustes": {}, "camadas": []}
              for c, n in (("areia", "Areia negra"), ("aurora", "Aurora"), ("ondas", "Ondas"),
-                          ("estrelas", "Céu estrelado"), ("bolhas", "Luzes suaves"), ("horizonte", "Horizonte neon"))]
-# o papel do Wallpaper Engine continua por baixo, ao vivo; o WinHub só desenha por cima
-INCLUIDOS.insert(0, {"id": "inc_we", "nome": "Wallpaper Engine (ao vivo)", "tipo": "aovivo", "arquivo": "",
+                          ("estrelas", "Céu estrelado"), ("bolhas", "Luzes suaves"), ("horizonte", "Horizonte neon"),
+                          ("particulas", "Partículas"), ("bandeira", "Bandeira"), ("helice", "Hélice"), ("tunel", "Túnel"))]
+# sem fundo próprio: o que já estiver na área de trabalho continua aparecendo, e o WinHub só desenha por cima
+INCLUIDOS.insert(0, {"id": "inc_transparente", "nome": "Só os widgets", "tipo": "aovivo", "arquivo": "",
                      "ajustes": {}, "camadas": []})
 
 
@@ -107,6 +108,10 @@ class Config:
             for chave, velha in (("destaque", "#6e8bff"), ("cor", "#141826")):
                 if busca.get(chave) == velha:
                     busca[chave] = BUSCA[chave]
+            for tela in self.dados.get("telas", {}).values():
+                if tela.get("fundo") == "inc_we":  # nome antigo do fundo "Só os widgets"
+                    tela["fundo"] = "inc_transparente"
+            self.dados.pop("we", None)
             # antes da 2.0.5 só o vidro usava a cor e a opacidade salvas
             if busca.get("tema") and "transparente" not in busca:
                 tema = busca["tema"]
@@ -116,7 +121,14 @@ class Config:
         return self.dados["telas"].setdefault(monitor, {**TELA, "elementos": []})
 
     def item(self, ident):
-        return next((i for i in self.dados["biblioteca"] + INCLUIDOS if i["id"] == ident), None)
+        achado = next((i for i in self.dados["biblioteca"] if i["id"] == ident), None)
+        if achado:
+            return achado
+        achado = next((i for i in INCLUIDOS if i["id"] == ident), None)
+        if not achado:
+            return None
+        opcoes = self.dados.get("opcoes_incluidos", {}).get(ident)  # o que a pessoa mudou num fundo que vem pronto
+        return {**achado, "ajustes": {"opcoes": opcoes}} if opcoes else achado
 
     def salvar(self):
         with self.trava:

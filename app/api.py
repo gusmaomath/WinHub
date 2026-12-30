@@ -1,4 +1,5 @@
 """Funções que só a janela do programa enxerga."""
+import copy
 import re
 import shutil
 from pathlib import Path
@@ -16,9 +17,7 @@ from informacoes import mercado
 from nucleo import midia
 from area import papel
 from nucleo import sistema
-import time
 from nucleo import tema
-from area import weengine
 from area import widgets
 
 TIPOS = ("relogio", "sistema", "clima", "texto", "imagem", "mercado")
@@ -144,6 +143,21 @@ TEMAS_DA_BUSCA = ("vidro", "cristal", "fosco", "escuro", "claro", "solido", "gra
                   "nenhum")
 
 
+def limpar_opcoes(o):
+    """Só número, sim/não, cor ou palavra curta chegam ao desenho."""
+    saida = {}
+    for chave, v in list(dict(o or {}).items())[:20]:
+        if not re.fullmatch(r"[a-z0-9_]{1,30}", str(chave)):
+            continue
+        if isinstance(v, bool):
+            saida[chave] = v
+        elif isinstance(v, (int, float)):
+            saida[chave] = _numero(v, 0, 1000, 0)
+        elif re.fullmatch(r"#[0-9a-fA-F]{6}|[a-z]{1,20}", str(v)):
+            saida[chave] = str(v)
+    return saida
+
+
 def limpar_busca(b):
     p = config.BUSCA
     return {"tema": _escolha(b.get("tema"), TEMAS_DA_BUSCA), "cor": _cor(b.get("cor"), p["cor"]),
@@ -194,17 +208,8 @@ class Api:
             except Exception as erro:
                 print(f"fontes: {erro}", flush=True)
                 self._fontes = ["Segoe UI", "Arial"]
-        we_previas = {}
-        try:
-            papeis = {t["numero"]: t for t in weengine.telas(len(telas_windows))}
-            for m in telas_windows:
-                t = papeis.get(weengine.indice(telas_windows, m["id"]))
-                if t and t["previa"]:
-                    we_previas[m["id"]] = midia.publicar(f"wp{t['numero']}", t["previa"])
-        except (OSError, ValueError, KeyError) as erro:
-            print(f"wallpaper engine: {erro}", flush=True)
-        return {"monitores": telas_windows, "telas": telas, "we_previas": we_previas,
-                "biblioteca": [self._item(i) for i in cfg["biblioteca"] + config.INCLUIDOS],
+        return {"monitores": telas_windows, "telas": telas, 
+                "biblioteca": [self._item(i) for i in cfg["biblioteca"] + [self._cfg.item(x["id"]) for x in config.INCLUIDOS]],
                 "busca": {**config.BUSCA, **cfg["busca"]}, "busca_estilos": config.ESTILOS_BUSCA, "mercado_opcoes": mercado.opcoes(),
                 "busca_url": f"{midia.BASE}/busca/lancador.html?previa=1",
                 "fontes_incluidas": biblioteca.fontes_incluidas(),
@@ -303,37 +308,35 @@ class Api:
         limpos = {k: _numero(ajustes.get(k), a, b, p) for k, (a, b, p) in limites.items() if k in ajustes}
         if ajustes.get("tom"):
             limpos["tom"] = str(ajustes["tom"])[:9]
+        if item["ajustes"].get("opcoes"):
+            limpos["opcoes"] = item["ajustes"]["opcoes"]
         ids = [limpar_elemento(e) for e in camadas[:20] if e.get("tipo") in ("texto", "imagem")]
         item.update(nome=str(nome)[:80] or item["nome"], ajustes=limpos, camadas=ids)
         self._aplicar()
         return self.estado()
+
+    def definir_opcoes(self, ident, opcoes):
+        """Cores e controles de um fundo animado."""
+        item = self._cfg.item(ident)
+        if not item or item["tipo"] != "animado":
+            raise ValueError("este fundo não tem opções")
+        limpas = limpar_opcoes(opcoes)
+        if str(ident).startswith("inc_"):
+            self._cfg.dados.setdefault("opcoes_incluidos", {})[ident] = limpas
+        else:
+            item["ajustes"]["opcoes"] = limpas
+        self._aplicar()
+        return True
 
     def duplicar(self, ident):
         item = self._cfg.item(ident)
         if not item:
             raise ValueError("item não encontrado")
         copia = {**item, "id": config.novo_id(), "nome": item["nome"] + " (cópia)",
-                 "ajustes": dict(item["ajustes"]), "camadas": [dict(c) for c in item["camadas"]]}
+                 "ajustes": copy.deepcopy(item["ajustes"]), "camadas": [dict(c) for c in item["camadas"]]}
         self._cfg.dados["biblioteca"].append(copia)
         self._cfg.salvar()
         return {"estado": self.estado(), "id": copia["id"]}
-
-    def wallpaper_engine(self):
-        itens, cenas = biblioteca.do_wallpaper_engine()
-        for n, i in enumerate(itens):
-            i["previa_url"] = midia.publicar(f"we{n}", i["previa"]) if i["previa"] else ""
-        return {"itens": itens, "cenas": cenas}
-
-    def adicionar_do_wallpaper_engine(self, arquivo):
-        item = next((i for i in biblioteca.do_wallpaper_engine()[0] if i["arquivo"] == arquivo), None)
-        if not item:
-            raise ValueError("item não encontrado")
-        existente = next((i for i in self._cfg.dados["biblioteca"] if i["arquivo"] == arquivo), None)
-        if not existente:
-            self._cfg.dados["biblioteca"].append({"id": config.novo_id(), "nome": item["nome"], "tipo": item["tipo"],
-                                                  "arquivo": arquivo, "ajustes": {}, "camadas": []})
-            self._cfg.salvar()
-        return self.estado()
 
     # ---------- barra de tarefas, busca e fontes ----------
 
@@ -352,49 +355,6 @@ class Api:
         barra.definir(str(nome), valor)
         return self.barra_estado()
 
-    # ---------- camadas do Wallpaper Engine ----------
-
-    def we_estado(self):
-        monitores = desktop.monitores()
-        feitas = self._cfg.dados.get("we", {})
-        saida = []
-        for t in weengine.telas(len(monitores)):
-            # o Wallpaper Engine só grava a mudança mais tarde: mostra o que já foi pedido por aqui
-            mudadas = feitas.get(f"{t['numero']} {t['arquivo']}", {}).get("atual", {})
-            for p in t["props"]:
-                p["valor"] = mudadas.get(p["chave"], p["valor"])
-            monitor = next((n for n, m in enumerate(monitores)
-                            if weengine.indice(monitores, m["id"]) == t["numero"]), t["numero"])
-            coberto = self._cfg.tela(monitores[monitor]["id"])
-            saida.append({**t, "monitor": monitor, "mudou": bool(mudadas),
-                          "escondido": self._papel.precisa(monitores[monitor]["id"]) and coberto["fundo"] != "inc_we",
-                          "previa": midia.publicar(f"wp{t['numero']}", t["previa"]) if t["previa"] else ""})
-        return saida
-
-    def we_definir(self, numero, chave, valor):
-        total = len(desktop.monitores())
-        tela = next((t for t in weengine.telas(total) if t["numero"] == int(numero)), None)
-        prop = tela and next((p for p in tela["props"] if p["chave"] == chave), None)
-        if not prop:
-            raise ValueError("esta opção não existe neste papel")
-        valor = weengine.validar(prop, valor)
-        registro = self._cfg.dados.setdefault("we", {}).setdefault(f"{tela['numero']} {tela['arquivo']}",
-                                                                   {"antes": {}, "atual": {}})
-        registro["antes"].setdefault(chave, prop["valor"])
-        registro["atual"][chave] = valor
-        weengine.aplicar(tela["numero"], {chave: valor}, total)
-        self._cfg.salvar()
-        return True
-
-    def we_restaurar(self, numero):
-        total = len(desktop.monitores())
-        tela = next((t for t in weengine.telas(total) if t["numero"] == int(numero)), None)
-        registro = tela and self._cfg.dados.get("we", {}).pop(f"{tela['numero']} {tela['arquivo']}", None)
-        if registro:
-            weengine.aplicar(tela["numero"], registro["antes"], total)
-            self._cfg.salvar()
-        return self.we_estado()
-
     def busca_salvar(self, ajustes):
         self._cfg.dados["busca"] = limpar_busca(ajustes)
         self._cfg.salvar()
@@ -404,12 +364,6 @@ class Api:
         if self._lancador:
             self._lancador.mostrar()
         return True
-
-    def importar_do_rainmeter(self):
-        achadas = biblioteca.fontes_do_rainmeter()
-        if not achadas:
-            raise ValueError("não achei fontes em skins do Rainmeter")
-        return self._importar(achadas)
 
     # ---------- ajustes ----------
 
