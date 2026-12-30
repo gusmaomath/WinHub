@@ -1032,9 +1032,37 @@ async function desenharBarra(novo) {
 }
 
 const claroNoWindows = matchMedia("(prefers-color-scheme: light)");
+// cor dos botões e detalhes: vazio é o verde-água do tokens.css
+const CORES = [["", "Verde-água"], ["#6e8bff", "Azul"], ["#3ecf8e", "Verde"], ["#c792ff", "Roxo"],
+  ["#ff5d6c", "Vermelho"], ["#ffb347", "Laranja"], ["#ff6ac1", "Rosa"], ["#4fd8ee", "Ciano"]];
+function aplicarCor() {
+  const s = document.documentElement.style, c = S.cor_destaque;
+  const nomes = ["--destaque", "--destaque-forte", "--destaque-texto", "--destaque-veu", "--sobre-destaque"];
+  if (!c) return nomes.forEach(n => s.removeProperty(n));
+  // o texto em cima da cor é escuro ou branco, o que tiver mais contraste
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)
+    .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  const clara = .2126 * r + .7152 * g + .0722 * b > .18;
+  [c, `color-mix(in srgb, ${c} 82%, #000)`, `color-mix(in srgb, ${c} 65%, var(--tinta))`,
+    `color-mix(in srgb, ${c} 18%, transparent)`, clara ? "#07091a" : "#ffffff"].forEach((v, i) => s.setProperty(nomes[i], v));
+}
+function escolherCor(valor) {
+  const livre = el("input", {type: "color", title: "Outra cor", value: valor || "#00a799"});
+  const bolas = CORES.map(([v, nome]) => el("button", {type: "button", title: nome}));
+  const marcar = v => {
+    bolas.forEach((b, i) => b.setAttribute("aria-pressed", CORES[i][0] === v));
+    livre.classList.toggle("ativa", !CORES.some(([x]) => x === v));
+  };
+  const usar = async v => { marcar(v); await opcao("cor_destaque", v); };
+  bolas.forEach((b, i) => { b.style.background = CORES[i][0] || "#00a799"; b.onclick = () => usar(CORES[i][0]); });
+  livre.onchange = () => usar(livre.value);
+  marcar(valor);
+  return [el("span", {classe: "rotulo", textContent: "Cor dos botões e detalhes"}), el("div", {classe: "cores"}, ...bolas, livre)];
+}
 function aplicarTema() {
   const claro = S.tema === "claro" || (S.tema === "sistema" && claroNoWindows.matches);
   document.documentElement.dataset.tema = claro ? "claro" : "escuro";
+  aplicarCor();
 }
 claroNoWindows.addEventListener("change", () => { if (S) { aplicarTema(); chamar("tema_janela"); } });
 // Ajustes: a mesma janela do Stream Hub (abas; idioma e aparência valem no clique, o resto ao Salvar)
@@ -1068,6 +1096,7 @@ function abrirAjustes() {
     ...segmentos("Idioma", [["auto", "Windows"], ["pt", "Português\u200b"], ["en", "English"], ["es", "Español"]], S.idioma,
       v => chamar("opcao", "idioma", v)),
     ...segmentos("Aparência", [["sistema", "Sistema"], ["claro", "Claro"], ["escuro", "Escuro"]], S.tema, v => opcao("tema", v)),
+    ...escolherCor(S.cor_destaque),
     chave("inicia", "Iniciar junto com o Windows"),
     chave("pausar", "Pausar o fundo quando uma janela cobrir o monitor"),
     chave("travar_widgets", "Travar o cartão de mídia")]],

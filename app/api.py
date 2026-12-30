@@ -222,7 +222,7 @@ class Api:
                 "fontes": self._fontes, "fontes_importadas": biblioteca.fontes_importadas(),
                 "midia": cfg["midia"], "cidade": cfg["cidade"], "pausar": cfg["pausar"],
                 "travar_widgets": cfg["travar_widgets"], "autoatualizar": cfg["autoatualizar"],
-                "tema": cfg["tema"], "ignorar_tela_cheia": cfg["ignorar_tela_cheia"],
+                "tema": cfg["tema"], "cor_destaque": cfg.get("cor_destaque", ""), "ignorar_tela_cheia": cfg["ignorar_tela_cheia"],
                 "atalho": cfg["atalho"], "atalhos": {k: v[2] for k, v in atalho.OPCOES.items()},
                 "atalho_erro": self._lancador.atalho.erro if self._lancador else "",
                 "inicia": sistema.inicia_com_windows(), "versao": atualizacao.versao()[0]}
@@ -390,6 +390,9 @@ class Api:
             idioma.definir(valor)
             if self._trocar_idioma:
                 self._trocar_idioma()
+        elif nome == "cor_destaque" and (valor == "" or re.fullmatch(r"#[0-9a-fA-F]{6}", str(valor))):
+            self._cfg.dados["cor_destaque"] = valor
+            self._cfg.salvar()
         elif nome == "tema" and valor in ("sistema", "claro", "escuro"):
             self._cfg.dados["tema"] = valor
             self._cfg.salvar()

@@ -491,3 +491,13 @@ IPCA 12m¦IPCA 12m¦IPCA 12m
 Geral¦General¦General
 Versão¦Version¦Versión
 Iniciar junto com o Windows¦Start with Windows¦Iniciar junto con Windows
+Cor dos botões e detalhes¦Button and accent color¦Color de botones y detalles
+Outra cor¦Other color¦Otro color
+Verde-água¦Teal¦Verde azulado
+Azul¦Blue¦Azul
+Verde¦Green¦Verde
+Roxo¦Purple¦Morado
+Vermelho¦Red¦Rojo
+Laranja¦Orange¦Naranja
+Rosa¦Pink¦Rosa
+Ciano¦Cyan¦Cian
