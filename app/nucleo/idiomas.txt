@@ -544,3 +544,20 @@ Desfoque radial¦Radial blur¦Desenfoque radial
 Aberração cromática¦Chromatic aberration¦Aberración cromática
 Fita VHS¦VHS tape¦Cinta VHS
 Para mexer na imagem, escolha um fundo da biblioteca: no papel de parede do Windows, em GIFs e em fundos de página estes efeitos não aparecem.¦To change the image, pick a background from the library: these effects do not show on the Windows wallpaper, on GIFs or on web page backgrounds.¦Para modificar la imagen, elige un fondo de la biblioteca: estos efectos no aparecen en el fondo de Windows, en GIF ni en fondos de página web.
+Alcance¦Reach¦Alcance
+Borda difusa¦Soft edge¦Borde difuso
+Altura da luz¦Light height¦Altura de la luz
+Escurecer em volta¦Darken around¦Oscurecer alrededor
+Ponto de luz 1¦Light point 1¦Punto de luz 1
+Ponto de luz 2¦Light point 2¦Punto de luz 2
+Ponto de luz 3¦Light point 3¦Punto de luz 3
+Ponto de luz 4¦Light point 4¦Punto de luz 4
+＋ Ponto de luz¦＋ Light point¦＋ Punto de luz
+Arraste o círculo na prévia para mudar a luz de lugar.¦Drag the circle on the preview to move the light.¦Arrastra el círculo en la vista previa para mover la luz.
+Tingir a tela toda¦Tint the whole screen¦Teñir toda la pantalla
+Cabem até 8 luzes.¦Up to 8 lights.¦Caben hasta 8 luces.
+Duplicar¦Duplicate¦Duplicar
+Ponto de luz 5¦Light point 5¦Punto de luz 5
+Ponto de luz 6¦Light point 6¦Punto de luz 6
+Ponto de luz 7¦Light point 7¦Punto de luz 7
+Ponto de luz 8¦Light point 8¦Punto de luz 8

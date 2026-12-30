@@ -192,6 +192,46 @@ function atualizarVivos() {
   }
 }
 
+// as luzes do próprio fundo (feitas no Editor) valem junto com as camadas do monitor
+const luzesDoFundo = () => (cena.fundo && cena.fundo.ajustes && cena.fundo.ajustes.luzes) || [];
+const todasAsLuzes = () => [...luzesDoFundo(), ...(cena.efeitos || [])].filter(e => e.tipo === "iluminacao" && e.ligado);
+function desenharImagem() {
+  Imagem.definir($("fundo"), [...luzesDoFundo(), ...(cena.efeitos || [])], () => pausado);
+}
+
+// onde a imagem do fundo cai na tela (encaixe, enquadramento e zoom): a posição da luz é medida nela
+function quadroDaImagem() {
+  const m = $("fundo").firstElementChild;
+  if (!m) return null;
+  const l = m.videoWidth || m.naturalWidth || (m.tagName === "CANVAS" && m.width), a = m.videoHeight || m.naturalHeight || (m.tagName === "CANVAS" && m.height);
+  if (!l || !a) return null;
+  const W = innerWidth, H = innerHeight, px = (cena.px ?? 50) / 100, py = (cena.py ?? 50) / 100, z = cena.zoom || 1;
+  const encaixe = cena.encaixe || "cover";
+  const k = encaixe === "contain" ? Math.min(W / l, H / a) : encaixe === "none" ? 1 : Math.max(W / l, H / a);
+  const kx = encaixe === "fill" ? W / l : k, ky = encaixe === "fill" ? H / a : k;
+  return {x: W * px + z * ((W - l * kx) * px - W * px), y: H * py + z * ((H - a * ky) * py - H * py), l: l * kx * z, a: a * ky * z};
+}
+
+// alças para arrastar cada ponto de luz (só na prévia)
+function desenharLuzes() {
+  let caixa = $("luzes");
+  if (!caixa) { caixa = no("div"); caixa.id = "luzes"; document.body.append(caixa); }
+  const q = quadroDaImagem(), luzes = todasAsLuzes();
+  const m = $("fundo").firstElementChild;
+  if (!q && m && luzes.length && !m.dataset.esperando) {  // a imagem ainda está carregando
+    m.dataset.esperando = "1";
+    m.addEventListener(m.tagName === "VIDEO" ? "loadeddata" : "load", desenharLuzes, {once: true});
+  }
+  caixa.replaceChildren(...(q ? luzes : []).map(e => {
+    const i = no("div", "luz");
+    i.dataset.id = e.id;
+    i.style.left = q.x + q.l * e.ax / 100 + "px";
+    i.style.top = q.y + q.a * e.ay / 100 + "px";
+    i.style.background = e.cor;
+    return i;
+  }));
+}
+
 function aplicar(nova) {
   cena = nova && nova.elementos ? nova : {elementos: [], fundo: null};
   desenharFundo();
@@ -202,7 +242,8 @@ function aplicar(nova) {
   if (!arrastando) desenharElementos();
   for (const [id, frente] of [["efeitos_atras", false], ["efeitos_frente", true]])
     Efeitos.definir($(id), (cena.efeitos || []).filter(e => !!e.frente === frente), () => pausado);
-  Imagem.definir($("fundo"), cena.efeitos || [], () => pausado);
+  desenharImagem();
+  if (editando) desenharLuzes();
   buscar();
 }
 
@@ -238,6 +279,11 @@ const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 function iniciarEdicao() {
   document.body.classList.add("editando");
   addEventListener("pointerdown", ev => {
+    if (ev.target.classList.contains("luz")) {
+      const luz = todasAsLuzes().find(x => x.id === ev.target.dataset.id);
+      if (luz) arrastando = {luz, x0: ev.clientX, y0: ev.clientY};
+      return;
+    }
     const caixa = ev.target.closest(".el");
     const lista = caixa && (caixa.parentElement.id === "camadas" ? cena.fundo.camadas : cena.elementos);
     const e = caixa && lista.find(x => x.id === caixa.dataset.id);
@@ -257,10 +303,21 @@ function iniciarEdicao() {
     const dx = (ev.clientX - a.x0) / innerWidth * 100, dy = (ev.clientY - a.y0) / innerHeight * 100;
     if (!a.mexeu && Math.hypot(ev.clientX - a.x0, ev.clientY - a.y0) < 3) return;
     a.mexeu = true;
+    if (a.luz) {
+      a.luz = todasAsLuzes().find(x => x.id === a.luz.id) || a.luz;  // a cena pode ter chegado de novo no meio do arraste
+      const q = quadroDaImagem();
+      if (!q) return;
+      a.luz.ax = +limitar((ev.clientX - q.x) / q.l * 100, 0, 100).toFixed(2);
+      a.luz.ay = +limitar((ev.clientY - q.y) / q.a * 100, 0, 100).toFixed(2);
+      desenharImagem();
+      desenharLuzes();
+      return;
+    }
     if (a.fundo) {
       cena.px = limitar(a.ex - dx, 0, 100);
       cena.py = limitar(a.ey - dy, 0, 100);
       desenharFundo();
+      desenharLuzes();
       return;
     }
     const caixa = document.querySelector(`.el[data-id="${a.e.id}"]`);
@@ -285,6 +342,7 @@ function iniciarEdicao() {
     arrastando = null;
     $("guia_v").style.display = $("guia_h").style.display = "none";
     if (!a || !a.mexeu) return;
+    if (a.luz) return avisar({tipo: "luz", id: a.luz.id, ax: a.luz.ax, ay: a.luz.ay});
     if (a.fundo) avisar({tipo: "enquadrar", px: +cena.px.toFixed(2), py: +cena.py.toFixed(2)});
     else avisar({tipo: "mover", id: a.e.id, x: a.e.x, y: a.e.y, tamanho: a.e.tamanho});
     desenharElementos();
@@ -294,6 +352,7 @@ function iniciarEdicao() {
     ev.preventDefault();
     cena.zoom = +limitar((cena.zoom || 1) * (ev.deltaY < 0 ? 1.05 : 1 / 1.05), 1, 4).toFixed(3);
     desenharFundo();
+    desenharLuzes();
     avisar({tipo: "zoom", zoom: cena.zoom});
   }, {passive: false});
   addEventListener("keydown", ev => avisar({tipo: "tecla", tecla: ev.key, shift: ev.shiftKey, ctrl: ev.ctrlKey}));

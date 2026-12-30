@@ -31,7 +31,8 @@ const Animados = (() => {
   const OPCOES = {
     areia: [C("ceu", "Céu", "#1d1a22"), C("fundo", "Fundo", "#0b0a0e"), C("dunas", "Dunas", "#2e2836"), C("brilho", "Luz", "#5c4880"),
       N("graos", "Grãos no ar", 260, 0, 700)],
-    molhada: [C("fundo", "Areia", "#141317"), C("grao", "Grãos claros", "#a5a29c"), N("textura", "Textura", 100, 20, 250)],
+    molhada: [C("fundo", "Areia", "#141317"), C("grao", "Grãos claros", "#a5a29c"), N("textura", "Textura", 100, 20, 250),
+      N("movimento", "Movimento", 100, 0, 300)],
     aurora: [C("ceu", "Céu", "#050b1d"), C("horizonte", "Horizonte", "#0b1f2e"), C("cor1", "Luz 1", "#39ef94"), C("cor2", "Luz 2", "#39efe4"),
       C("cor3", "Luz 3", "#b839ef"), N("intensidade", "Intensidade", 100, 10, 300)],
     ondas: [C("cor1", "Cor do alto", "#141a46"), C("cor2", "Cor do meio", "#3b1d5e"), C("cor3", "Cor de baixo", "#7a2d63"),
@@ -124,8 +125,19 @@ const Animados = (() => {
   }
 
   const TEMAS = {
+    // a textura fica pronta; o movimento é ela deslizando em faixas, como vista através de água
     molhada(c, l, a, t, o) {
-      if (l && a) c.drawImage(graos(l, a, o), 0, 0);
+      if (!l || !a) return;
+      const tex = graos(l, a, o), m = Math.max(l, a) / 1920, forca = o.movimento / 100;
+      if (!forca) return c.drawImage(tex, 0, 0);
+      const h = Math.max(2, Math.round(3 * m)), ax = 9 * m * forca, ay = 5 * m * forca;
+      for (let y = 0; y < a; y += h) {
+        const p = y / m;
+        const dx = ax * (Math.sin(p * .021 + t * 1.3) + .5 * Math.sin(p * .057 - t * 2.1));
+        const dy = ay * (Math.sin(p * .013 - t * .9) + .5 * Math.sin(p * .041 + t * 1.7));
+        const origem = Math.min(a - h, Math.max(0, y + dy));
+        c.drawImage(tex, 0, origem, l, h, dx - ax * 1.5, y, l + ax * 3, h);  // mais larga que a tela: sem beirada vazia
+      }
     },
     areia(c, l, a, t, o) {
       c.fillStyle = degrade(c, 0, 0, 0, a, [[0, o.ceu], [1, o.fundo]]);
@@ -324,7 +336,8 @@ const Animados = (() => {
     },
   };
 
-  const PARADOS = ["molhada"];  // não se mexem: só redesenham quando mudam
+  // a areia sem velocidade ou sem movimento não muda: não precisa ser redesenhada
+  const parada = (tema, o) => tema === "molhada" && !(o.velocidade && o.movimento);
   let versao = 0;
 
   // cria um canvas que anima sozinho; `pausado()` diz quando parar de gastar processador
@@ -339,9 +352,10 @@ const Animados = (() => {
       const l = tela.clientWidth, a = tela.clientHeight;
       if (!l || !a) return;
       const mudou = tela.width !== l || tela.height !== a;
-      const parado = PARADOS.includes(tema);
+      const o = completas(tema, tela.opcoes), parado = parada(tema, o);
       if (ultimo && (pausado() || parado) && !mudou && !tela.dataset.sujo) return;
-      const o = completas(tema, tela.opcoes);
+      if (parado) tela.dataset.parado = "1";  // quem usa o desenho como textura só o relê quando muda
+      else delete tela.dataset.parado;
       if (ultimo && !pausado()) tempo += Math.min(agora - ultimo, 100) / 1000 * (+tela.dataset.velocidade || 1) * o.velocidade / 100;
       delete tela.dataset.sujo;
       ultimo = agora;
@@ -349,7 +363,6 @@ const Animados = (() => {
       TEMAS[tema](c, l, a, tempo, o);
       tela.dataset.versao = ++versao;  // quem usa o desenho como textura sabe que ele mudou
     }
-    if (PARADOS.includes(tema)) tela.dataset.parado = "1";
     requestAnimationFrame(quadro);
     return tela;
   }

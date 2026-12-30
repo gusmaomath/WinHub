@@ -70,7 +70,8 @@ def limpar_efeito(e):
                 "velocidade": _numero(e.get("velocidade"), 0, 300, 100), "escala": _numero(e.get("escala"), 10, 400, 100),
                 "angulo": _numero(e.get("angulo"), -180, 180, 0), "area": _escolha(e.get("area"), ("tudo", "base", "topo", "circulo")),
                 "ax": _numero(e.get("ax"), 0, 100, 50), "ay": _numero(e.get("ay"), 0, 100, 50),
-                "raio": _numero(e.get("raio"), 5, 150, 40), "suave": _numero(e.get("suave"), 0, 100, 30)}
+                "raio": _numero(e.get("raio"), 5, 150, 40), "suave": _numero(e.get("suave"), 0, 100, 30),
+                "escuro": _numero(e.get("escuro"), 0, 100, 0), "altura": _numero(e.get("altura"), 0, 100, 40)}
     if e.get("tipo") not in EFEITOS:
         raise ValueError("efeito desconhecido")
     return {"id": str(e.get("id") or config.novo_id())[:20], "tipo": e["tipo"], "ligado": bool(e.get("ligado", True)),
@@ -325,6 +326,9 @@ class Api:
             limpos["tom"] = str(ajustes["tom"])[:9]
         if item["ajustes"].get("opcoes"):
             limpos["opcoes"] = item["ajustes"]["opcoes"]
+        luzes = [limpar_efeito(e) for e in ajustes.get("luzes") or [] if e.get("tipo") == "iluminacao"]
+        if luzes:
+            limpos["luzes"] = luzes[:8]
         ids = [limpar_elemento(e) for e in camadas[:20] if e.get("tipo") in ("texto", "imagem")]
         item.update(nome=str(nome)[:80] or item["nome"], ajustes=limpos, camadas=ids)
         self._aplicar()

@@ -6,7 +6,7 @@ const Imagem = (() => {
   const COMUM = `precision mediump float;
 varying vec2 v;
 uniform sampler2D u;
-uniform float t, forca, s, ang, raio, suave, prop;
+uniform float t, forca, s, ang, raio, suave, prop, escuro, altura;
 uniform vec3 cor;
 uniform vec2 centro;
 uniform int area;
@@ -101,11 +101,19 @@ float mascara(vec2 p) {
   float ponto = smoothstep(.5, .1, length(fract(g) - .5));
   c.rgb += cor * step(.93, n) * pisca * ponto * k * 1.6 * (.3 + dot(c.rgb, vec3(.6)));
   return c;`},
+    // luz localizada: fora do alcance a imagem fica como era; a altura define o quanto o relevo aparece
     iluminacao: {parado: true, glsl: `
-  vec4 c = tex(centro + (p - centro));
-  float d = length((p - centro) * vec2(prop, 1.)) / max(raio, .01);
-  float luz = exp(-d * d * 1.6);
-  c.rgb = c.rgb * mix(1., .35 + luz * 1.1, forca) + cor * luz * forca * (.16 + c.rgb * 1.1);
+  vec4 c = tex(p);
+  vec2 q = (centro - p) * vec2(prop, 1.);
+  float luz = 1. - smoothstep(1. - max(suave, .02), 1., length(q) / max(raio, .01));
+  vec2 e = vec2(.0018 / prop, .0018);
+  vec3 cinza = vec3(.299, .587, .114);
+  float gx = dot(tex(p + vec2(e.x, 0.)).rgb - tex(p - vec2(e.x, 0.)).rgb, cinza);
+  float gy = dot(tex(p + vec2(0., e.y)).rgb - tex(p - vec2(0., e.y)).rgb, cinza);
+  vec3 n = normalize(vec3(-gx * 7., -gy * 7., 1.));
+  vec3 l = normalize(vec3(q, .04 + altura * raio * 1.6));
+  float relevo = clamp(dot(n, l) / max(l.z, .08), 0., 2.5);  // superfície lisa vale 1
+  c.rgb = c.rgb * (1. - escuro * (1. - luz)) + cor * luz * relevo * forca * (.1 + c.rgb * 1.6);
   return c;`, semArea: true},
     matiz: {parado: true, glsl: `
   vec4 c = tex(p);
@@ -161,7 +169,7 @@ float mascara(vec2 p) {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {};
-    for (const n of ["t", "forca", "s", "ang", "raio", "suave", "prop", "cor", "centro", "area"]) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ["t", "forca", "s", "ang", "raio", "suave", "prop", "cor", "centro", "area", "escuro", "altura"]) u[n] = gl.getUniformLocation(p, n);
     return programas[tipo] = {p, u};
   }
   function iniciar() {
@@ -237,6 +245,8 @@ float mascara(vec2 p) {
       gl.uniform1f(u.raio, (e.raio ?? 40) / 100);
       gl.uniform1f(u.suave, (e.suave ?? 30) / 100);
       gl.uniform1f(u.prop, l / a);
+      gl.uniform1f(u.escuro, (e.escuro ?? 0) / 100);
+      gl.uniform1f(u.altura, (e.altura ?? 40) / 100);
       gl.uniform3fv(u.cor, [1, 3, 5].map(i => parseInt((e.cor || "#ffffff").slice(i, i + 2), 16) / 255));
       gl.uniform2f(u.centro, (e.ax ?? 50) / 100, (e.ay ?? 50) / 100);
       gl.uniform1i(u.area, AREAS[e.area] || 0);
