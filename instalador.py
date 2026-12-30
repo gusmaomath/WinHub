@@ -71,6 +71,14 @@ def aberto():
     return EXE.encode() in saida
 
 
+def unico():
+    """Só um instalador por vez. Dois juntos brigam pelos arquivos do programa já reaberto."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateMutexW.restype = ctypes.c_void_p
+    trava = k.CreateMutexW(None, False, rf"Local\{ID}-instalador")  # vale enquanto este processo existir
+    return bool(trava) and ctypes.get_last_error() != 183  # 183: já existia
+
+
 def atalho(pasta_especial, exe):
     """Os caminhos vão por variáveis, sem montar texto de comando."""
     comando = ("$p=Join-Path ([Environment]::GetFolderPath($env:MN_PASTA)) $env:MN_NOME;"
@@ -460,6 +468,10 @@ class Atualizacao(Janela):
 
 
 def main():
+    if not unico():
+        if "--atualizar" not in sys.argv and "--silencioso" not in sys.argv:
+            ctypes.windll.user32.MessageBoxW(None, f"Já há uma instalação do {NOME} em andamento.", NOME, 0x40)
+        return  # quem chegou primeiro faz o serviço
     if "--silencioso" in sys.argv:
         instalar(lambda _: None)
         return

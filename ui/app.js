@@ -951,7 +951,7 @@ async function desenharBarra(novo) {
       texto("No Windows 11 a opacidade vale para a barra inteira, ícones juntos. A cor aparece suave. Transparência só do fundo e desfoque o Windows 11 não deixa outro programa aplicar sem injetar código no Explorer."),
       faixa("Opacidade com o mouse em cima (0 = não muda)", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
       texto("Encurtar os lados corta o que estiver nas pontas, como o relógio. Arredondar e encurtar funcionam melhor com os ícones no centro."),
-      el("div", {classe: "botoes"}, ...[["Normal", {opacidade: 100, forca: 0, raio: 0, margem_x: 0, margem_y: 0}],
+      el("div", {classe: "segmentos cheio"}, ...[["Normal", {opacidade: 100, forca: 0, raio: 0, margem_x: 0, margem_y: 0}],
         ["Ilha flutuante", {opacidade: 92, forca: 0, raio: 18, margem_x: 0, margem_y: 3}],
         ["Discreta", {opacidade: 35, forca: 0, raio: 0, margem_x: 0, margem_y: 0}]].map(([nome, p]) => botao(nome, () => {
           a.ligado = true;
@@ -960,8 +960,8 @@ async function desenharBarra(novo) {
           a.passar = nome === "Discreta" ? 100 : 0;
           mudarBarra();
           desenharBarra(B);
-        }))),
-      botao("Copiar da área de trabalho para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); })),
+        }, a.ligado && Object.keys(p).every(k => a.area[k] === p[k]) ? "ativo" : ""))),
+      el("div", {classe: "botoes"}, botao("Copiar da área de trabalho para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
     transparente ? null : grupo("Na área de trabalho", a.area),
     transparente ? null : grupo("Com janela maximizada", a.janela),
     cartao("Comportamento do Windows",

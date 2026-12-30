@@ -460,5 +460,6 @@ class Api:
             return "Você já está na versão mais nova."
         if not sistema.INSTALADO:
             return f"Há a versão {s['nova']}."
-        self._atualizar(atualizacao.baixar())
+        if not atualizacao.instalar(self._atualizar):
+            return f"A versão {s['nova']} já está sendo baixada."
         return f"Instalando a versão {s['nova']}…"

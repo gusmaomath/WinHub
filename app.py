@@ -63,8 +63,8 @@ def vigiar(cfg, saindo, visivel, atualizar, icone):
                 if cfg.dados["autoatualizar"] and sistema.INSTALADO and not ja_tentou:
                     if abrindo or not visivel.is_set():  # não fecha a tela no meio de um ajuste
                         tentativa.write_text(nova, encoding="utf-8")
-                        atualizar(atualizacao.baixar())
-                        return
+                        if atualizacao.instalar(atualizar):
+                            return
                 elif nova != avisada:
                     icone.notify(f"Versão {nova} disponível.", "WinHub")
                     avisada = nova
@@ -106,7 +106,7 @@ def main():
     api = Api(cfg, modulo, cartao, modulo_barra=faixa)
     escondida = "--bandeja" in sys.argv
     janela = webview.create_window("WinHub", str(RECURSOS / "ui" / "app.html"), js_api=api, width=1320, height=840,
-                                   min_size=(980, 640), hidden=escondida, background_color=tema.FUNDO[tema.escuro(cfg.dados["tema"])])
+                                   min_size=(980, 640), maximized=True, hidden=escondida, background_color=tema.FUNDO[tema.escuro(cfg.dados["tema"])])
     api._janela = janela
     try:  # criado depois: a janela do programa continua sendo a principal
         lanc = lancador.Lancador(cfg)
@@ -134,7 +134,7 @@ def main():
     def abrir(*_):
         visivel.set()
         janela.show()
-        janela.restore()
+        janela.maximize()  # abre sempre ocupando a tela, mesmo que tenha sido reduzida
         na_janela("window.acordar && acordar()")
 
     def sair(*_):
@@ -157,6 +157,8 @@ def main():
     janela.events.closing += ao_fechar
     janela.events.shown += lambda: tema.barra_de_titulo(janela, cfg.dados["tema"])
     janela.events.loaded += lambda: tema.barra_de_titulo(janela, cfg.dados["tema"])
+    # o maximized=True de cima não basta: a biblioteca redimensiona a janela depois
+    janela.events.shown += lambda: visivel.is_set() and janela.maximize()
     janela.events.loaded += lambda: aceitar_arrastados(janela, api)
     janela.events.loaded += lambda: visivel.is_set() or na_janela("window.dormir && dormir()")
     icone = pystray.Icon("winhub", figura(), "WinHub", pystray.Menu(

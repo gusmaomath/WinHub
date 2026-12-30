@@ -69,6 +69,8 @@ aside{width:320px;flex:none;border-left:1px solid var(--borda-suave);background:
 .segmentos button.ativo,.segmentos button.ativo:hover:not(:disabled){background:var(--destaque);color:var(--sobre-destaque);font-weight:600}
 .botoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .botoes button{flex:1;min-width:84px;font-size:12.5px;padding:5px 6px}
+.segmentos.cheio{margin-top:10px}
+.segmentos.cheio button{flex:1;min-height:28px}
 
 .rolagem{flex:1;overflow:auto;padding:16px 24px 32px}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:12px}

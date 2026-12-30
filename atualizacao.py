@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -53,6 +54,21 @@ def situacao(agora=False):
     nova = str(release.get("tag_name", "")) if release else ""
     return {"consultou": release is not None, "atual": atual,
             "nova": nova.lstrip("vV") if numeros(nova) > numeros(atual) else ""}
+
+
+_instalando = threading.Lock()  # a busca automática e o botão podem pedir ao mesmo tempo
+
+
+def instalar(abrir):
+    """Baixa e entrega o instalador a `abrir`. Devolve False se outra atualização já está em andamento."""
+    if not _instalando.acquire(blocking=False):
+        return False
+    try:
+        abrir(baixar())  # deu certo: fica travado, o programa vai fechar
+    except BaseException:
+        _instalando.release()
+        raise
+    return True
 
 
 def baixar():
