@@ -1,9 +1,9 @@
-﻿# Gera o programa e o instalador:  .\montar.ps1
+﻿# Gera o programa e o instalador:  .\montagem\montar.ps1
 # Saída em %USERPROFILE%\WinHubApp (caminho curto): WinHub\WinHub.exe e WinHub-Instalar.exe.
 # A pasta dados da cópia de teste é mantida e nunca entra no instalador. Feche o WinHub antes.
 param([string]$Python = "python", [string]$Destino = "$env:USERPROFILE\WinHubApp")
 $ErrorActionPreference = "Stop"
-$r = $PSScriptRoot
+$r = Split-Path $PSScriptRoot  # a raiz do projeto
 if (Get-Process WinHub -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Destino\*" }) {
     throw "feche o WinHub de teste antes de montar"
 }
@@ -24,9 +24,9 @@ if (Test-Path -LiteralPath $dados) {
 }
 try {
     & $Python -m PyInstaller --noconfirm --clean --noupx --windowed --name WinHub --icon "$b\winhub.ico" --version-file "$b\WinHub.versao.txt" `
-      --add-data "$r\web;web" --add-data "$r\versao.json;." `
-      --collect-all winrt --paths "$r\codigo" `
-      --distpath $Destino --workpath "$b\app" --specpath "$b\app" --log-level ERROR "$r\codigo\app.py"
+      --add-data "$r\app\interface;interface" --add-data "$r\app\cena;cena" --add-data "$r\app\fontes;fontes" --add-data "$r\app\versao.json;." `
+      --collect-all winrt --paths "$r\app" `
+      --distpath $Destino --workpath "$b\app" --specpath "$b\app" --log-level ERROR "$r\app\app.py"
     if ($LASTEXITCODE -ne 0) { throw "a montagem do programa falhou" }
     # o pacote é feito agora, antes de devolver a pasta dados: nada pessoal vai nele
     & $Python -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2])" "$b\app" "$Destino\WinHub"
@@ -39,6 +39,6 @@ finally {
     }
 }
 & $Python -m PyInstaller --noconfirm --clean --noupx --onefile --windowed --name WinHub-Instalar --icon "$b\winhub.ico" --version-file "$b\WinHub-Instalar.versao.txt" `
-  --add-data "$b\app.zip;." --add-data "$r\versao.json;." --add-data "$r\app.json;." --add-data "$b\winhub.ico;." --add-data "$r\instalador\termos.txt;." `
-  --distpath $Destino --workpath "$b\inst" --specpath "$b\inst" --log-level ERROR "$r\instalador\instalador.py"
+  --add-data "$b\app.zip;." --add-data "$r\app\versao.json;." --add-data "$r\app\app.json;." --add-data "$b\winhub.ico;." --add-data "$r\montagem\termos.txt;." `
+  --distpath $Destino --workpath "$b\inst" --specpath "$b\inst" --log-level ERROR "$r\montagem\instalador.py"
 if ($LASTEXITCODE -ne 0) { throw "a montagem do instalador falhou" }

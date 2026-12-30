@@ -5,25 +5,20 @@ Python com janelas WebView2 (pywebview). A lógica é Python; o que aparece na t
 ## Pastas
 
 ```
-codigo/               Python do programa
+app/                  o programa
   app.py              ponto de entrada: janela, ícone perto do relógio, atualização
   api.py              o que a janela principal pode pedir ao Python
   nucleo/             base
   area/               área de trabalho
   pesquisa/           lançador
   informacoes/        dados dos widgets
-web/                  o que aparece na tela
-  ui/                 janela principal (app.html, app.js, app.css, tokens.css)
+  interface/          janela principal, busca e controle de mídia (HTML, CSS, JavaScript)
   cena/               papel de parede e widgets, desenhados atrás dos ícones
   fontes/             letras incluídas
-  lancador.html       janela da busca
-  widget.html         controle de mídia
-instalador/           instalador.py e termos de uso
-montagem/             ícone e propriedades do .exe
+  app.json            nome, identificador e textos do instalador (não troque id nem exe)
+  versao.json         versão e repositório das atualizações
+montagem/             a receita do .exe: montar.ps1, instalador, termos, ícone e propriedades
 docs/                 esta documentação
-montar.ps1            gera o programa e o instalador
-app.json              nome, identificador e textos do instalador (não troque id nem exe)
-versao.json           versão e repositório das atualizações
 ```
 
 ## Módulos

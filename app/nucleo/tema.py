@@ -2,7 +2,7 @@
 import ctypes
 import winreg
 
-FUNDO = {True: "#0a0e22", False: "#ffffff"}  # a mesma superfície de ui/tokens.css
+FUNDO = {True: "#0a0e22", False: "#ffffff"}  # a mesma superfície de interface/tokens.css
 
 
 def windows_escuro():

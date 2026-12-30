@@ -7,7 +7,7 @@ import winreg
 from pathlib import Path
 
 from nucleo import config
-from nucleo.caminhos import WEB
+from nucleo.caminhos import PASTA_FONTES
 
 VIDEOS = {".mp4", ".webm", ".m4v", ".ogv"}
 IMAGENS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif"}
@@ -109,7 +109,7 @@ def do_wallpaper_engine():
 
 def fontes_incluidas():
     """Fontes abertas (SIL OFL) que vêm dentro do programa."""
-    base = WEB / "fontes"
+    base = PASTA_FONTES
     return sorted(p.name for p in base.glob("*.ttf"))
 
 

@@ -14,9 +14,9 @@ import webview
 
 from area import desktop
 from informacoes import musica
-from nucleo.caminhos import WEB
+from nucleo.caminhos import INTERFACE
 
-PAGINA = WEB / "widget.html"
+PAGINA = INTERFACE / "widget.html"
 LARGURA, ALTURA = 340, 120
 
 _u = ctypes.WinDLL("user32")

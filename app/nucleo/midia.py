@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-from nucleo.caminhos import WEB
+from nucleo.caminhos import CENA, INTERFACE, PASTA_FONTES
 
 PORTA = int(os.environ.get("WINHUB_PORTA") or 8761)  # também serve de trava de instância única
 CHAVE = secrets.token_urlsafe(16)
@@ -65,14 +65,14 @@ class Pedido(BaseHTTPRequestHandler):
         if resto == "cena.json":
             return self._json(fornecer["cena"](url.query))
         if resto == "cena" and nome in ("cena.html", "cena.js", "cena.css", "vidro.js", "animados.js", "relogio.js", "efeitos.js", "molduras.js", "molduras.css", "paineis.js", "paineis.css"):
-            return self._arquivo(WEB / "cena" / nome)
+            return self._arquivo(CENA / nome)
         if resto == "lib" and nome in _arquivos:
             return self._arquivo(_arquivos[nome])
         if resto == "fontes" and nome == Path(nome).name:
             propria = fornecer["fontes"] / nome  # a importada pela pessoa vale sobre a que veio junto
-            return self._arquivo(propria if propria.is_file() else WEB / "fontes" / nome, qualquer_origem=True)
+            return self._arquivo(propria if propria.is_file() else PASTA_FONTES / nome, qualquer_origem=True)
         if resto == "busca" and nome in ("lancador.html", "vidro.js"):
-            return self._arquivo(WEB / ("lancador.html" if nome == "lancador.html" else "cena/vidro.js"))
+            return self._arquivo(INTERFACE / "lancador.html" if nome == "lancador.html" else CENA / "vidro.js")
         self.send_error(404)
 
     def _json(self, dados):

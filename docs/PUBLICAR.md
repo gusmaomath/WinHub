@@ -2,7 +2,7 @@
 
 Publicar atualiza sozinho quem já instalou.
 
-1. Troque o número em `versao.json`.
+1. Troque o número em `app/versao.json`.
 2. Faça o commit e envie a `main`.
 3. Crie e envie a etiqueta, com o mesmo número:
 

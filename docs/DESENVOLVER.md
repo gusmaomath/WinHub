@@ -11,7 +11,7 @@ python -m venv .venv
 ```
 
 ```powershell
-.venv\Scripts\python codigo\app.py
+.venv\Scripts\python app\app.py
 ```
 
 Feche o WinHub instalado antes: os dois usam a mesma porta.
@@ -19,7 +19,7 @@ Feche o WinHub instalado antes: os dois usam a mesma porta.
 ## Montar
 
 ```powershell
-.\montar.ps1 -Python .venv\Scripts\python.exe
+.\montagem\montar.ps1 -Python .venv\Scripts\python.exe
 ```
 
 Sai em `%USERPROFILE%\WinHubApp`: a pasta `WinHub` (cópia para testar) e o `WinHub-Instalar.exe`.

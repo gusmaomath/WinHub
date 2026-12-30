@@ -27,7 +27,7 @@ from nucleo import sistema
 from nucleo import tema
 from area import widgets
 from api import Api
-from nucleo.caminhos import WEB
+from nucleo.caminhos import INTERFACE
 
 
 
@@ -105,7 +105,7 @@ def main():
     faixa = barra.Barra(cfg)
     api = Api(cfg, modulo, cartao, modulo_barra=faixa)
     escondida = "--bandeja" in sys.argv
-    janela = webview.create_window("WinHub", str(WEB / "ui" / "app.html"), js_api=api, width=1320, height=840,
+    janela = webview.create_window("WinHub", str(INTERFACE / "app.html"), js_api=api, width=1320, height=840,
                                    min_size=(980, 640), maximized=True, hidden=escondida, background_color=tema.FUNDO[tema.escuro(cfg.dados["tema"])])
     api._janela = janela
     try:  # criado depois: a janela do programa continua sendo a principal

@@ -17,8 +17,8 @@ jobs:
       - name: Anota a versão e o repositório no programa
         shell: bash
         run: |
-          printf '{"versao": "%s", "repo": "%s"}\n' "${GITHUB_REF_NAME#v}" "$GITHUB_REPOSITORY" > versao.json
-      - run: .\montar.ps1
+          printf '{"versao": "%s", "repo": "%s"}\n' "${GITHUB_REF_NAME#v}" "$GITHUB_REPOSITORY" > app/versao.json
+      - run: .\montagem\montar.ps1
         shell: pwsh
       - name: Cria o release com o instalador
         shell: bash

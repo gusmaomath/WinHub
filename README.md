@@ -11,6 +11,12 @@ Personalização da área de trabalho do Windows em um programa só. Gratuito e 
 O programa fica no ícone perto do relógio. **Sair** fecha de verdade; para remover, use Configurações do Windows,
 Aplicativos. As atualizações chegam sozinhas (dá para desligar em Ajustes).
 
+## Primeiros passos
+
+1. Em **Biblioteca**, escolha um fundo ou importe um vídeo seu.
+2. Em **Telas**, arraste o relógio e os outros widgets para onde quiser.
+3. Aperte `Ctrl + Shift + Espaço` para experimentar a busca.
+
 ## O que ele faz
 
 | Onde | Para que serve |
@@ -34,6 +40,14 @@ o visual editável, e há 12 letras incluídas. **Efeitos:** chuva, neve, poeira
 - Papéis do tipo "cena" do Wallpaper Engine não são reproduzidos.
 - Não mostra a temperatura do processador (exigiria rodar como administrador).
 
+## Problemas comuns
+
+| Problema | O que fazer |
+| - | - |
+| "Já está aberto" | Use o ícone perto do relógio |
+| Barra não fica totalmente transparente | Veja os limites acima: instale o TranslucentTB |
+| Não achou atualização | O GitHub limita consultas por hora; a mensagem diz quando tentar de novo |
+
 ## Privacidade
 
 Ajustes e histórico ficam na pasta `dados`, no seu computador. O programa usa a internet para:
@@ -50,4 +64,4 @@ Ajustes e histórico ficam na pasta `dados`, no seu computador. O programa usa a
 - [Publicar](docs/PUBLICAR.md): lançar uma versão
 
 Projeto independente, sem vínculo com Wallpaper Engine, Flow Launcher, Rainmeter ou TranslucentTB.
-Licença em [LICENSE](LICENSE); as letras em `web/fontes` usam SIL OFL.
+Licença em [LICENSE](LICENSE); as letras em `app/fontes` usam SIL OFL.
