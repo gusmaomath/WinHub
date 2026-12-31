@@ -10,7 +10,16 @@ uniform float t, forca, s, ang, raio, suave, prop, escuro, altura;
 uniform vec3 cor;
 uniform vec2 centro;
 uniform int area;
-vec4 tex(vec2 p) { return texture2D(u, vec2(p.x, 1. - p.y)); }
+uniform vec2 res;
+uniform float grao;
+vec4 tex(vec2 p) {
+  vec2 q = vec2(p.x, 1. - p.y);
+  // fundo granulado (os desenhados pelo programa): misturar pontos vizinhos apagaria o grão, então cada ponto
+  // lê um ponto inteiro, sorteado conforme a distância (sem faixas, porque o sorteio é de cada um)
+  if (grao > 0.) q = (floor(q * res - .5 + fract(sin(vec2(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)),
+    dot(gl_FragCoord.xy, vec2(39.346, 11.135)))) * 43758.5453)) + .5) / res;
+  return texture2D(u, q);
+}
 float acaso(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float ruido(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -169,7 +178,7 @@ float mascara(vec2 p) {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {};
-    for (const n of ["t", "forca", "s", "ang", "raio", "suave", "prop", "cor", "centro", "area", "escuro", "altura"]) u[n] = gl.getUniformLocation(p, n);
+    for (const n of ["t", "forca", "s", "ang", "raio", "suave", "prop", "cor", "centro", "area", "escuro", "altura", "res", "grao"]) u[n] = gl.getUniformLocation(p, n);
     return programas[tipo] = {p, u};
   }
   function iniciar() {
@@ -250,6 +259,8 @@ float mascara(vec2 p) {
       gl.uniform3fv(u.cor, [1, 3, 5].map(i => parseInt((e.cor || "#ffffff").slice(i, i + 2), 16) / 255));
       gl.uniform2f(u.centro, (e.ax ?? 50) / 100, (e.ay ?? 50) / 100);
       gl.uniform1i(u.area, AREAS[e.area] || 0);
+      gl.uniform2f(u.res, l, a);
+      gl.uniform1f(u.grao, f.m.tagName === "CANVAS" ? 1 : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       origem = alvo.cor;
     });
