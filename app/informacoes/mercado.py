@@ -11,13 +11,14 @@ import urllib.request
 
 BC = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{}/dados/ultimos/1?formato=json"
 TAXAS = {"selic": (432, "Selic a.a."), "cdi": (4389, "CDI a.a."), "ipca": (433, "IPCA mês"),
-         "ipca12": (13522, "IPCA 12m"), "igpm": (189, "IGP-M mês")}
+         "ipca12": (13522, "IPCA 12m"), "igpm": (189, "IGP-M mês"), "poupanca": (195, "Poupança mês")}
 MOEDAS = {"dolar": ("USD-BRL", "Dólar"), "euro": ("EUR-BRL", "Euro"), "libra": ("GBP-BRL", "Libra"),
           "peso": ("ARS-BRL", "Peso arg."), "btc": ("BTC-BRL", "Bitcoin"), "eth": ("ETH-BRL", "Ethereum"),
-          "sol": ("SOL-BRL", "Solana")}
+          "sol": ("SOL-BRL", "Solana"), "bnb": ("BNB-BRL", "BNB"), "xrp": ("XRP-BRL", "XRP"),
+          "doge": ("DOGE-BRL", "Dogecoin")}
 INDICES = {"ibov": ("^BVSP", "Ibovespa"), "ifix": ("IFIX.SA", "IFIX"), "sp500": ("^GSPC", "S&P 500"),
            "nasdaq": ("^IXIC", "Nasdaq"), "dow": ("^DJI", "Dow Jones"), "ouro": ("GC=F", "Ouro US$"),
-           "petroleo": ("BZ=F", "Brent US$")}
+           "petroleo": ("BZ=F", "Brent US$"), "prata": ("SI=F", "Prata US$"), "vix": ("^VIX", "VIX")}
 CODIGO = re.compile(r"[A-Z0-9.^=-]{1,14}")
 
 

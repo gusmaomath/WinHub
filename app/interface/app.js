@@ -265,7 +265,7 @@ function seletorDeFonte(valor, aoMudar, rotulo = "Fonte", herdar = false) {
   return campo(rotulo, s);
 }
 
-const abertas = new Set(["Widgets", "Tipo", "Fundo transparente", "Efeito", "Na área de trabalho", "Proximidade das letras", "Modelos", "Desenho", "Aparência", "Fonte e cor"]);
+const abertas = new Set(["Blocos individuais", "Largura e altura", "Widgets", "Tipo", "Fundo transparente", "Efeito", "Na área de trabalho", "Proximidade das letras", "Modelos", "Desenho", "Aparência", "Fonte e cor"]);
 function secao(titulo, ...partes) {
   const d = el("details", {open: abertas.has(titulo)}, el("summary", {textContent: titulo}), ...partes);
   d.ontoggle = () => d.open ? abertas.add(titulo) : abertas.delete(titulo);
@@ -300,6 +300,12 @@ const FORMATOS = {
   hora: [["24", "14:32"], ["24s", "14:32:05"], ["12", "02:32 PM"], ["12s", "02:32:05 PM"]],
 };
 const PARTE = {dia: "Dia da semana", data: "Data", hora: "Hora"};
+const TEXTOS_DO_WIDGET = {
+  clima: [["temperatura", "Temperatura"], ["descricao", "Descrição"]],
+  midia: [["titulo", "Nome da música"], ["artista", "Artista"]],
+  sistema: [["rotulo", "Nomes"], ["valor", "Valores"], ["detalhe", "Detalhes"]],
+  mercado: [["rotulo", "Nomes"], ["valor", "Valores"], ["variacao", "Variação"]],
+};
 
 function secoesDoRelogio(e, aplicar, redesenhar) {
   const partes = copia(partesDe(e));
@@ -323,7 +329,6 @@ function secoesDoRelogio(e, aplicar, redesenhar) {
     };
     bloco.append(escolha("Formato", FORMATOS[p.tipo], p.formato, v => muda("formato", v)),
       secao("Estilo: " + PARTE[p.tipo],
-        seletorDeFonte(p.fonte, v => muda("fonte", v), "Fonte", true),
         seletorDeCor("Cor", p.cor || e.cor, v => muda("cor", v)),
         faixa("Tamanho", p.tamanho ?? 1, 0.1, 3, 0.02, v => muda("tamanho", v)),
         faixa("Peso", p.peso || 400, 100, 900, 100, v => muda("peso", v)),
@@ -359,7 +364,8 @@ function secoesDoRelogio(e, aplicar, redesenhar) {
 }
 
 const ITENS = [["cpu", "Processador"], ["memoria", "Memória"], ["gpu", "Placa de vídeo"], ["gpu_temp", "Temp. da placa"],
-  ["vram", "Memória da placa"], ["disco", "Disco C:"], ["rede", "Rede"], ["ligado", "Tempo ligado"], ["bateria", "Bateria"], ["lixeira", "Lixeira"]];
+  ["vram", "Memória da placa"], ["disco", "Disco C:"], ["rede", "Rede"], ["ligado", "Tempo ligado"], ["bateria", "Bateria"], ["lixeira", "Lixeira"],
+  ["cpu_clock", "Clock do processador"], ["ram_clock", "Clock da memória"], ["gpu_clock", "Clock da placa"], ["vram_clock", "Clock da memória da placa"], ["gpu_watts", "Consumo da placa"], ["gpu_fan", "Ventoinha da placa"], ["disco_atividade", "Disco: atividade"], ["disco_leitura", "Disco: leitura"], ["disco_gravacao", "Disco: gravação"], ["processos", "Processos abertos"], ["ping", "Ping da internet"]];
 function secaoDeDesenho(e, aplicar) {
   const pc = e.tipo === "sistema";
   const atual = pc ? (!e.estilo || e.estilo === "barra" ? "linhas" : e.estilo) : e.estilo || "lista";
@@ -372,6 +378,46 @@ function secaoDeDesenho(e, aplicar) {
     }, () => aplicar("estilo", v)))));
 }
 
+// ---------- blocos de uma métrica só (ou de um ativo só) ----------
+// cada bloco é um widget igual ao de origem, com um item: move, redimensiona e tem estilo próprio
+const blocoDe = (e, chave, valor) => ({...copia(e), id: novoId(), [chave]: [valor], largura: 0, altura: 0});
+
+// o primeiro ponto da grade, a partir do widget, onde não há outro
+function lugarLivre(e) {
+  const ocupado = (x, y) => S.telas[monitor].elementos.some(o => Math.abs(o.x - x) < 11 && Math.abs(o.y - y) < 9);
+  for (let n = 1; n < 80; n++) {
+    const x = 5 + (e.x - 5 + (n % 7) * 13) % 91, y = 5 + (e.y - 5 + Math.floor(n / 7) * 11) % 91;
+    if (!ocupado(x, y)) return {x, y};
+  }
+  return {x: e.x, y: e.y};
+}
+
+function somarBlocos(novos, tirar) {
+  const resta = S.telas[monitor].elementos.length - (tirar ? 1 : 0);
+  if (resta + novos.length > 80) return avisar("Cabem até 80 widgets por monitor.");
+  // em grade, a partir do canto do widget de origem, para não nascerem um em cima do outro
+  const colunas = Math.ceil(Math.sqrt(novos.length)), linhas = Math.ceil(novos.length / colunas);
+  const preso = (v, max) => Math.min(95 - max, Math.max(5, v));
+  const x0 = preso(novos[0].x, (colunas - 1) * 13), y0 = preso(novos[0].y, (linhas - 1) * 11);
+  novos.forEach((b, i) => Object.assign(b, {x: x0 + (i % colunas) * 13, y: y0 + Math.floor(i / colunas) * 11}));
+  const origem = selecionado;
+  selecionado = novos[0].id;
+  mudarTela(t => {
+    if (tirar) t.elementos = t.elementos.filter(x => x.id !== origem);
+    t.elementos.push(...novos);
+  });
+  desenharPainel();
+}
+
+function secaoDeBlocos(e, chave, opcoes, atuais) {
+  const solto = opcoes.map(([v, t]) => [v, t]);
+  return secao("Blocos individuais",
+    escolha("Novo bloco só com", [["", "Escolha…"], ...solto], "", v =>
+      v && somarBlocos([{...blocoDe(e, chave, v), ...lugarLivre(e)}], false)),
+    el("div", {classe: "botoes"}, botao("Separar um bloco para cada", () =>
+      atuais.length > 1 ? somarBlocos(atuais.map(v => blocoDe(e, chave, v)), true) : avisar("Este bloco já tem um item só."))));
+}
+
 function secoesDoComputador(e, aplicar) {
   const itens = new Set(e.itens || ["cpu", "memoria", "gpu_temp"]);
   return [secao("Itens", el("div", {classe: "marcas"}, ...ITENS.map(([v, t]) => {
@@ -381,7 +427,7 @@ function secoesDoComputador(e, aplicar) {
       aplicar("itens", ITENS.map(x => x[0]).filter(x => itens.has(x)));
     };
     return el("label", {}, i, t);
-  })))];
+  }))), secaoDeBlocos(e, "itens", ITENS, ITENS.map(x => x[0]).filter(x => itens.has(x)))];
 }
 
 function secoesDoMercado(e, aplicar, redesenhar) {
@@ -390,7 +436,7 @@ function secoesDoMercado(e, aplicar, redesenhar) {
   const definir = lista => { aplicar("ativos", lista); redesenhar(); };
   const incluir = c => {
     if (ativos.includes(c)) return;
-    if (ativos.length >= 12) return avisar("Cabem até 12 ativos.");
+    if (ativos.length >= 30) return avisar("Cabem até 30 ativos.");
     definir([...ativos, c]);
   };
   const codigo = el("input", {type: "text", placeholder: "PETR4, ITUB4, AAPL…", maxLength: 14});
@@ -406,7 +452,8 @@ function secoesDoMercado(e, aplicar, redesenhar) {
     escolha("Adicionar", [["", "Escolha…"], ...S.mercado_opcoes.filter(o => !ativos.includes(o[0]))], "", v => v && incluir(v)),
     el("div", {classe: "campo"}, codigo, botao("＋ Ação", somar)),
     marca("Verde e vermelho na variação", e.cores_variacao !== false, v => aplicar("cores_variacao", v)),
-    el("p", {classe: "fraco", textContent: "Banco Central, AwesomeAPI e Yahoo Finance. Pode haver atraso; não é recomendação de investimento."}))];
+    el("p", {classe: "fraco", textContent: "Banco Central, AwesomeAPI e Yahoo Finance. Pode haver atraso; não é recomendação de investimento."})),
+    secaoDeBlocos(e, "ativos", [...S.mercado_opcoes, ...ativos.filter(c => c.startsWith("acao:")).map(c => [c, nome(c)])], ativos)];
 }
 
 const DADOS_EXEMPLO = {cpu: 37, memoria: 62, usada: 19.8, total: 31.9, disco: 71, disco_livre: 412, desce: 1830000,
@@ -605,6 +652,26 @@ function secaoDeEfeitos(t) {
     el("div", {classe: "botoes"}, botao("Montar: areia escura com chuva", montarAreiaComChuva))];
 }
 
+// largura e altura da caixa, em % do monitor, sem mudar o tamanho das letras (0 = automático)
+function secaoDaCaixa(e, aplicar, redesenhar) {
+  const medir = (chave, outro) => v => {
+    const antes = e[chave];
+    aplicar(chave, v);
+    if (e.travado && antes && v && e[outro]) {
+      aplicar(outro, Math.min(100, Math.max(2, Math.round(e[outro] * v / antes * 10) / 10)));
+      redesenhar();
+    }
+  };
+  return secao("Largura e altura",
+    faixa("Largura %", e.largura || 0, 0, 100, 0.5, medir("largura", "altura")),
+    faixa("Altura %", e.altura || 0, 0, 100, 0.5, medir("altura", "largura")),
+    marca("Travar proporção", e.travado, v => aplicar("travado", v)),
+    el("div", {classe: "botoes"},
+      botao("Largura da tela", () => { aplicar("largura", 100); aplicar("x", 50); redesenhar(); }),
+      botao("Automático", () => { aplicar("largura", 0); aplicar("altura", 0); redesenhar(); })),
+    el("p", {classe: "fraco", textContent: "0 é automático. Na prévia, os quadrados do lado e de baixo esticam a caixa; o círculo aumenta tudo."}));
+}
+
 function propriedades(e, aplicar, remover, redesenhar) {
   const partes = [el("h3", {textContent: NOMES[e.tipo]})];
   if (e.tipo === "texto") {
@@ -613,18 +680,27 @@ function propriedades(e, aplicar, remover, redesenhar) {
     partes.push(t);
   }
   partes.push(faixa("Tamanho", e.tamanho, 0.8, e.tipo === "imagem" ? 90 : 30, 0.1, v => aplicar("tamanho", v)));
+  if (e.tipo !== "midia") partes.push(secaoDaCaixa(e, aplicar, redesenhar));
   if (e.tipo === "sistema" || e.tipo === "mercado") partes.push(secaoDeDesenho(e, aplicar));
   if (e.tipo === "relogio") partes.push(...secoesDoRelogio(e, aplicar, redesenhar));
   if (e.tipo === "sistema") partes.push(...secoesDoComputador(e, aplicar));
   if (e.tipo === "mercado") partes.push(...secoesDoMercado(e, aplicar, redesenhar));
   partes.push(secaoDeAparencia(e, aplicar, redesenhar));
   if (e.tipo !== "imagem") {
+    // um seletor por texto do widget; a "fonte de tudo" volta todos a ela
+    let porTexto = [];
+    if (e.tipo === "relogio")
+      porTexto = partesDe(e).filter(p => p.ligado !== false).map(p => seletorDeFonte(p.fonte, v =>
+        aplicar("partes", copia(partesDe(e)).map(q => q.tipo === p.tipo ? {...q, fonte: v} : q)), PARTE[p.tipo], true));
+    else
+      porTexto = (TEXTOS_DO_WIDGET[e.tipo] || []).map(([chave, rotulo]) => seletorDeFonte((e.fontes || {})[chave],
+        v => aplicar("fontes", {...e.fontes, [chave]: v}), rotulo, true));
     partes.push(secao("Fonte e cor", seletorDeFonte(e.fonte, v => {
       aplicar("fonte", v);
-      if (e.tipo !== "relogio") return;
-      aplicar("partes", copia(partesDe(e)).map(p => ({...p, fonte: ""})));
+      if (e.tipo === "relogio") aplicar("partes", copia(partesDe(e)).map(p => ({...p, fonte: ""})));
+      else if (porTexto.length) aplicar("fontes", {});
       redesenhar();
-    }), seletorDeCor("Cor", e.cor, v => aplicar("cor", v)),
+    }, porTexto.length ? "Fonte de tudo" : "Fonte"), ...porTexto, seletorDeCor("Cor", e.cor, v => aplicar("cor", v)),
       el("div", {classe: "botoes"}, botao("Importar fonte", async () => {
         const r = await chamar("importar_fonte");
         S = r.estado;
@@ -774,7 +850,8 @@ async function mensagem(ev) {
     return atualizarPrevias();
   }
   lembrar();
-  if (d.tipo === "mover") Object.assign(t.elementos.find(x => x.id === d.id), {x: d.x, y: d.y, tamanho: d.tamanho});
+  if (d.tipo === "mover") Object.assign(t.elementos.find(x => x.id === d.id), {x: d.x, y: d.y, tamanho: d.tamanho,
+                                                                             largura: d.largura, altura: d.altura});
   if (d.tipo === "enquadrar") Object.assign(t, {px: d.px, py: d.py});
   if (d.tipo === "zoom") t.zoom = d.zoom;
   guardar(id);

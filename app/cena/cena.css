@@ -7,7 +7,31 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-s
 .el.moldura-w{position:absolute}
 .el.sombra{text-shadow:0 .04em .18em rgba(0,0,0,.75)}
 .el img{display:block;pointer-events:none}
+/* largura e altura escolhidas: a caixa estica, a letra não */
+.el.larga,.el.alta{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.el.larga>.pms,.el.larga>.pcs,.el.larga>.partes,.el.larga>.musica{width:100%;max-width:none;min-width:0}
+.el.larga .pcs-letreiro{width:100%}
+.el.larga .pcs-lista,.el.larga .pms-linhas,.el.larga .pms-segmentos{min-width:0}
+/* muitos itens numa caixa larga: viram colunas em vez de uma fila comprida */
+.el.larga .pms-linhas,.el.larga .pms-segmentos{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));column-gap:1.8em;align-content:space-evenly}
+.el.larga .pcs-cartoes{grid-template-columns:repeat(auto-fit,minmax(7em,1fr))}
+.el.larga .pcs-chips,.el.larga .pms-anel,.el.larga .pms-arco,.el.larga .pms-numero,.el.larga .pms-colunas{justify-content:space-evenly}
+.el.larga .pcs-colunas,.el.larga .pcs-texto,.el.larga .pms-texto{justify-content:space-evenly;flex-wrap:wrap}
+.el.alta>.pms,.el.alta>.pcs-lista,.el.alta>.pcs-destaque{flex:1;align-content:space-evenly;justify-content:space-evenly}
+.el.alta .pcs-letreiro{display:flex;align-items:center}
+.el.larga.imagem img{width:100%!important}
+.el.alta.imagem img{height:100%;min-height:0}
+.alca.lado{bottom:calc(50% - 7px * var(--inverso,1));cursor:ew-resize;border-radius:3px}
+.alca.baixo{right:calc(50% - 7px * var(--inverso,1));cursor:ns-resize;border-radius:3px}
 .el .menor{font-size:.3em;opacity:.85}
+.el.clima .hora{font-family:var(--f-temperatura,inherit)}
+.el.clima .menor{font-family:var(--f-descricao,inherit)}
+.musica .titulo{font-family:var(--f-titulo,inherit)}
+.musica .artista{font-family:var(--f-artista,inherit)}
+.pm-rotulo,.pc-nome{font-family:var(--f-rotulo,inherit)}
+.pm-valor,.pm-arco text,.pc-valor{font-family:var(--f-valor,inherit)}
+.pm-detalhe{font-family:var(--f-detalhe,inherit)}
+.pc-variacao{font-family:var(--f-variacao,inherit)}
 .el .hora{font-variant-numeric:tabular-nums}
 .musica{display:flex;gap:.8em;align-items:center;text-align:left}
 .musica img{width:3.4em;height:3.4em;object-fit:cover;border-radius:.3em}

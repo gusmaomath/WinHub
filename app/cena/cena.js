@@ -103,7 +103,6 @@ function conteudo(e, caixa) {
     const c = vivos.clima;
     caixa.append(no("div", "hora", c ? c.temperatura + "°" : "--°"),
                  no("div", "menor", c ? `${tr(c.texto)} ${tr("em")} ${c.cidade}` : !chegaram || "clima" in vivos ? "Carregando…" : "Escolha a cidade nos ajustes do widget"));
-    if (c) caixa.append(no("div", "menor", "dados: Open-Meteo"));
   } else if (e.tipo === "texto") {
     caixa.textContent = e.texto || tr("Seu texto");
     caixa.style.whiteSpace = "pre";
@@ -115,8 +114,8 @@ function conteudo(e, caixa) {
   } else if (e.tipo === "midia") {
     const m = vivos.midia, l = no("div", "musica"), t = no("div");
     if (m && m.capa) { const i = no("img"); i.src = m.capa; l.append(i); }
-    t.append(no("div", "", m ? (m.titulo || "Sem título").slice(0, 34) : "Nada tocando"),
-             no("div", "menor", m ? m.artista : "Mídia"), no("div", "", "⏮  ⏯  ⏭"));
+    t.append(no("div", "titulo", m ? (m.titulo || "Sem título").slice(0, 34) : "Nada tocando"),
+             no("div", "menor artista", m ? m.artista : "Mídia"), no("div", "", "⏮  ⏯  ⏭"));
     l.append(t);
     caixa.append(l);
   }
@@ -127,6 +126,11 @@ function estilo(e, caixa) {
   caixa.style.top = e.y + "%";
   caixa.style.fontSize = (e.tipo === "imagem" ? 2 : e.tamanho) + "vmin";
   caixa.style.fontFamily = familia(e.fonte);
+  // fonte própria de cada texto do widget (o CSS liga cada variável ao seu texto)
+  for (const chave of ["temperatura", "descricao", "titulo", "artista", "rotulo", "valor", "detalhe", "variacao"]) {
+    const f = e.fontes && e.fontes[chave];
+    f ? caixa.style.setProperty("--f-" + chave, familia(f)) : caixa.style.removeProperty("--f-" + chave);
+  }
   caixa.style.color = e.cor || "#fff";
   for (const [variavel, valor] of [["--w-destaque", e.destaque], ["--w-rotulo", e.cor_rotulo]])
     valor ? caixa.style.setProperty(variavel, valor) : caixa.style.removeProperty(variavel);
@@ -142,12 +146,17 @@ function estilo(e, caixa) {
   s.webkitTextStroke = e.contorno ? `${e.contorno * .008}em ${e.contorno_cor || "#000000"}` : "";
   s.textShadow = e.brilho ? `0 0 ${e.brilho * .006}em ${e.brilho_cor || "#00a799"},0 0 ${e.brilho * .015}em ${e.brilho_cor || "#00a799"}` : "";
   s.transform = `translate(-50%,-50%) rotate(${e.rotacao || 0}deg)`;
+  // caixa com tamanho próprio (% do monitor)
+  s.width = e.largura ? e.largura + "vw" : "";
+  s.height = e.altura ? e.altura + "vh" : "";
+  caixa.classList.toggle("larga", !!e.largura);
+  caixa.classList.toggle("alta", !!e.altura);
 }
 
 // o widget inteiro fica dentro da tela, mesmo que a posição guardada o empurre para fora
 function encaixar(caixa, e) {
   const meio = (pos, tamanho, total) => tamanho >= total ? total / 2 : Math.min(total - tamanho / 2, Math.max(tamanho / 2, pos / 100 * total));
-  if (!caixa.offsetWidth || e.rotacao || (e.tipo !== "sistema" && e.tipo !== "mercado")) return;  // texto e imagem podem sair da tela de propósito
+  if (!caixa.offsetWidth || e.rotacao || (e.tipo !== "sistema" && e.tipo !== "mercado" && !e.largura && !e.altura)) return;  // texto e imagem podem sair da tela de propósito
   caixa.style.left = meio(e.x, caixa.offsetWidth, innerWidth) + "px";
   caixa.style.top = meio(e.y, caixa.offsetHeight, innerHeight) + "px";
 }
@@ -170,13 +179,16 @@ function desenharElementos() {
       const moldura = Molduras.de(e);
       Molduras.aplicar(caixa, moldura);
       conteudo(e, caixa);
-      if (editando && e.id === marcado && e.tipo !== "midia") caixa.append(no("div", "alca"));
+      if (editando && e.id === marcado && e.tipo !== "midia") caixa.append(...alcas());
       caixa.dados = e;
       tamanhos.observe(caixa);  // avisa quando ganha tamanho: aí encaixa na tela e aplica a lente
       return caixa;
     }));
   }
 }
+
+// canto: cresce tudo junto; lado e baixo: só a caixa
+const alcas = () => ["alca", "alca lado", "alca baixo"].map(c => no("div", c));
 
 const MUDAM = ["relogio", "sistema", "clima", "mercado", "midia"];
 
@@ -186,8 +198,7 @@ function atualizarVivos() {
     if (!caixa) continue;
     const novo = no("div");
     conteudo(e, novo);
-    const alca = caixa.querySelector(".alca");
-    if (alca) novo.append(no("div", "alca"));
+    if (caixa.querySelector(".alca")) novo.append(...alcas());
     if (novo.innerHTML !== caixa.innerHTML) caixa.replaceChildren(...novo.childNodes);
   }
 }
@@ -293,7 +304,9 @@ function iniciarEdicao() {
     if (e && !e.fixo) {
       const redimensionar = ev.target.classList.contains("alca");
       if (marcado !== e.id) { marcado = e.id; avisar({tipo: "selecionar", id: e.id}); desenharElementos(); }
-      arrastando = {e, redimensionar, x0: ev.clientX, y0: ev.clientY, ex: e.x, ey: e.y, t: e.tamanho};
+      const eixo = ev.target.classList.contains("lado") ? "largura" : ev.target.classList.contains("baixo") ? "altura" : "";
+      arrastando = {e, redimensionar, eixo, x0: ev.clientX, y0: ev.clientY, ex: e.x, ey: e.y, t: e.tamanho,
+                    l: caixa.offsetWidth / innerWidth * 100, a: caixa.offsetHeight / innerHeight * 100};
     } else {
       avisar({tipo: "selecionar", id: null});  // mesmo sem nada marcado: é este clique que escolhe o monitor
       if (marcado) { marcado = null; desenharElementos(); }
@@ -324,8 +337,25 @@ function iniciarEdicao() {
       return;
     }
     const caixa = document.querySelector(`.el[data-id="${a.e.id}"]`);
-    if (a.redimensionar) {
+    if (a.eixo) {
+      const medida = v => +limitar(v, 2, 100).toFixed(2);
+      // a caixa cresce para os dois lados (o centro fica), por isso o dobro
+      const nova = medida(a[a.eixo === "largura" ? "l" : "a"] + 2 * (a.eixo === "largura" ? dx : dy));
+      a.e[a.eixo] = nova;
+      if (a.e.travado) {
+        const escala = nova / a[a.eixo === "largura" ? "l" : "a"];
+        const outro = a.eixo === "largura" ? "altura" : "largura";
+        a.e[outro] = medida(a[outro === "largura" ? "l" : "a"] * escala);
+      }
+      estilo(a.e, caixa);
+    } else if (a.redimensionar) {
       a.e.tamanho = +limitar(a.t * (1 + (dx + dy) / 25), 0.8, 90).toFixed(2);
+      const escala = a.e.tamanho / a.t;  // o canto é proporcional: a caixa acompanha as letras
+      for (const [chave, base] of [["largura", a.l], ["altura", a.a]]) {
+        if (!a.e[chave]) continue;
+        a.base = a.base || {largura: a.e.largura, altura: a.e.altura};
+        a.e[chave] = +limitar(a.base[chave] * escala, 2, 100).toFixed(2);
+      }
       estilo(a.e, caixa);
       if (a.e.tipo === "imagem") caixa.querySelector("img").style.width = a.e.tamanho + "vmin";
     } else {
@@ -347,7 +377,8 @@ function iniciarEdicao() {
     if (!a || !a.mexeu) return;
     if (a.luz) return avisar({tipo: "luz", id: a.luz.id, ax: a.luz.ax, ay: a.luz.ay});
     if (a.fundo) avisar({tipo: "enquadrar", px: +cena.px.toFixed(2), py: +cena.py.toFixed(2)});
-    else avisar({tipo: "mover", id: a.e.id, x: a.e.x, y: a.e.y, tamanho: a.e.tamanho});
+    else avisar({tipo: "mover", id: a.e.id, x: a.e.x, y: a.e.y, tamanho: a.e.tamanho,
+                 largura: a.e.largura || 0, altura: a.e.altura || 0});
     desenharElementos();
   });
   addEventListener("wheel", ev => {

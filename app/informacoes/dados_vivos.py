@@ -63,12 +63,15 @@ def _clima(cidade):
             "cidade": cidade["nome"].split(",")[0]}
 
 
-def ler(cidade, querem, cotacoes=()):
+def ler(cidade, querem, cotacoes=(), itens=()):
     """`querem` são os tipos de widget na tela; `cotacoes`, os códigos salvos nos widgets de mercado."""
     dados = {}
     if "sistema" in querem:
         # sem placa NVIDIA devolve False, para a tela saber que não precisa mais esperar
         dados["sistema"] = {**_medidor.ler(), "gpu": _em_cache("gpu", 3, lambda: metricas.placa_de_video() or False)}
+        # o ping só é medido quando algum widget pede
+        if "ping" in itens:
+            dados["sistema"]["ping"] = _em_cache("ping", 10, metricas.ping)
     if "clima" in querem and cidade:
         dados["clima"] = _em_cache(f"clima {cidade['lat']} {cidade['lon']}", 1800, lambda: _clima(cidade))
     if "mercado" in querem:

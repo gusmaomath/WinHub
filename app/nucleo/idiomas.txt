@@ -572,3 +572,45 @@ Para agrupar, crie uma biblioteca na lateral.¦To group, create a library in the
 Onde está o mouse¦Where the mouse is¦Donde está el ratón
 escolha um nome que ainda não exista¦pick a name that does not exist yet¦elige un nombre que aún no exista
 não dá para renomear este item¦this item cannot be renamed¦no se puede renombrar este elemento
+Fonte de tudo¦Font for everything¦Fuente de todo
+Descrição¦Description¦Descripción
+Nome da música¦Song name¦Nombre de la canción
+Artista¦Artist¦Artista
+Nomes¦Names¦Nombres
+Valores¦Values¦Valores
+Detalhes¦Details¦Detalles
+Variação¦Change¦Variación
+Clock do processador¦CPU clock¦Reloj del procesador
+Clock da memória¦Memory clock¦Reloj de la memoria
+Clock da placa¦GPU clock¦Reloj de la gráfica
+Clock da memória da placa¦GPU memory clock¦Reloj de la memoria gráfica
+Consumo da placa¦GPU power¦Consumo de la gráfica
+Ventoinha da placa¦GPU fan¦Ventilador de la gráfica
+Disco: atividade¦Disk: activity¦Disco: actividad
+Disco: leitura¦Disk: read¦Disco: lectura
+Disco: gravação¦Disk: write¦Disco: escritura
+Processos abertos¦Open processes¦Procesos abiertos
+Ping da internet¦Internet ping¦Ping de internet
+Clock CPU¦CPU clock¦Reloj CPU
+Clock RAM¦RAM clock¦Reloj RAM
+Clock GPU¦GPU clock¦Reloj GPU
+Clock VRAM¦VRAM clock¦Reloj VRAM
+Consumo GPU¦GPU power¦Consumo GPU
+Ventoinha¦Fan¦Ventilador
+Disco em uso¦Disk busy¦Disco en uso
+Leitura¦Read¦Lectura
+Gravação¦Write¦Escritura
+Processos¦Processes¦Procesos
+Largura e altura¦Width and height¦Ancho y alto
+Largura %¦Width %¦Ancho %
+Altura %¦Height %¦Alto %
+Travar proporção¦Lock proportions¦Bloquear proporción
+Largura da tela¦Screen width¦Ancho de pantalla
+Automático¦Automatic¦Automático
+Cabem até 30 ativos.¦Up to 30 assets fit.¦Caben hasta 30 activos.
+0 é automático. Na prévia, os quadrados do lado e de baixo esticam a caixa; o círculo aumenta tudo.¦0 is automatic. In the preview, the side and bottom squares stretch the box; the circle scales everything.¦0 es automático. En la vista previa, los cuadrados del lado y de abajo estiran la caja; el círculo amplía todo.
+Blocos individuais¦Single blocks¦Bloques individuales
+Novo bloco só com¦New block with only¦Bloque nuevo solo con
+Separar um bloco para cada¦One block for each¦Un bloque para cada uno
+Este bloco já tem um item só.¦This block already has a single item.¦Este bloque ya tiene un solo elemento.
+Cabem até 80 widgets por monitor.¦Up to 80 widgets fit per monitor.¦Caben hasta 80 widgets por monitor.

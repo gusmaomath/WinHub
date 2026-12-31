@@ -59,7 +59,7 @@ class Papel:
         self.trava = threading.RLock()
         self.parar_vigia = threading.Event()
         self.pendente = False
-        midia.fornecer.update(dados=lambda querem: dados_vivos.ler(cfg.dados["cidade"], querem, self._cotacoes()),
+        midia.fornecer.update(dados=lambda querem: dados_vivos.ler(cfg.dados["cidade"], querem, self._cotacoes(), self._itens()),
                               cena=self._cena_por_numero, fontes=biblioteca.pasta("fontes"))
 
     # ---------- cena ----------
@@ -68,6 +68,11 @@ class Papel:
         """Códigos que os widgets de mercado salvos pedem (a página não escolhe o que consultar)."""
         return sorted({c for t in list(self.config.dados["telas"].values()) for e in t["elementos"]
                        if e["tipo"] == "mercado" for c in e.get("ativos", [])})
+
+    def _itens(self):
+        """Métricas que os widgets de computador salvos pedem."""
+        return {i for t in list(self.config.dados["telas"].values()) for e in t["elementos"]
+                if e["tipo"] == "sistema" for i in e.get("itens", [])}
 
     def fundo(self, ident):
         """Descrição de um item da biblioteca com o endereço do arquivo, ou None."""

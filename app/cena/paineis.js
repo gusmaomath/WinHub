@@ -34,8 +34,24 @@ const Paineis = (() => {
       case "ligado": return ["Ligado há", "", null, duracao(s.ligado)];
       case "lixeira": return s.lixeira ? ["Lixeira", "", null, `${br(s.lixeira.itens)} itens · ${br(s.lixeira.gb, 1)} GB`] : null;
       case "bateria": return s.bateria == null ? null : ["Bateria", "", s.bateria, s.bateria + "%"];
+      case "cpu_clock": return s.cpu_mhz ? ["Clock CPU", "", null, br(s.cpu_mhz / 1000, 2) + " GHz"] : null;
+      case "ram_clock": return s.memoria_mhz ? ["Clock RAM", "", null, s.memoria_mhz + " MHz"] : null;
+      case "gpu_clock": return daPlaca("Clock GPU", g && g.clock, v => v + " MHz");
+      case "vram_clock": return daPlaca("Clock VRAM", g && g.clock_mem, v => v + " MHz");
+      case "gpu_watts": return daPlaca("Consumo GPU", g && g.watts, v => v + " W");
+      case "gpu_fan": return daPlaca("Ventoinha", g && g.ventoinha, v => v + "%", g && g.ventoinha);
+      case "disco_atividade": return s.disco_atividade == null ? null : ["Disco em uso", "", s.disco_atividade, s.disco_atividade + "%"];
+      case "disco_leitura": return s.leitura == null ? null : ["Leitura", "", null, taxa(s.leitura)];
+      case "disco_gravacao": return s.gravacao == null ? null : ["Gravação", "", null, taxa(s.gravacao)];
+      case "processos": return s.processos ? ["Processos", "", null, br(s.processos)] : null;
+      case "ping": return s.ping == null ? null : ["Ping", "", null, s.ping + " ms"];
     }
     return null;
+
+    // o que só a placa NVIDIA informa: sem ela (ou sem o sensor) o item não aparece
+    function daPlaca(rotulo, v, texto, parte = null) {
+      return semPlaca || (g && v == null) ? null : [rotulo, "", g ? parte : null, g ? texto(v) : "…"];
+    }
   }
 
   const ARCO = "M 14 80 A 42 42 0 1 1 86 80";
@@ -143,9 +159,13 @@ const Paineis = (() => {
     });
     if (estiloDe === "letreiro" && itens.length) {
       const fita = no("div", "fita");
-      fita.append(...itens, ...itens.map(i => i.cloneNode(true)));  // duas cópias para a volta não ter emenda
-      fita.style.animationDuration = itens.length * 5 + "s";
-      fita.style.animationDelay = -(Date.now() / 1000 % (itens.length * 5)) + "s";  // continua de onde estava
+      const em = (e.tamanho || 2) * Math.min(innerWidth, innerHeight) / 100;
+      const vezes = e.largura ? Math.max(1, Math.ceil(e.largura / 100 * innerWidth / (itens.length * 8 * em))) : 1;
+      const metade = () => Array.from({length: vezes}, () => itens.map(i => i.cloneNode(true))).flat();
+      fita.append(...metade(), ...metade());  // duas metades iguais para a volta não ter emenda
+      const volta = itens.length * vezes * 5;  // a velocidade não muda com a largura
+      fita.style.animationDuration = volta + "s";
+      fita.style.animationDelay = -(Date.now() / 1000 % volta) + "s";  // continua de onde estava
       grupo.append(fita);
     } else {
       grupo.append(...itens);

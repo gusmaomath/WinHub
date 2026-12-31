@@ -22,7 +22,8 @@ from nucleo import tema
 from area import widgets
 
 TIPOS = ("relogio", "sistema", "clima", "texto", "imagem", "mercado")
-ITENS_DO_SISTEMA = ("cpu", "memoria", "gpu", "gpu_temp", "vram", "disco", "rede", "ligado", "bateria", "lixeira")
+ITENS_DO_SISTEMA = ("cpu", "memoria", "gpu", "gpu_temp", "vram", "disco", "rede", "ligado", "bateria", "lixeira",
+                    "cpu_clock", "ram_clock", "gpu_clock", "vram_clock", "gpu_watts", "gpu_fan", "disco_atividade", "disco_leitura", "disco_gravacao", "processos", "ping")
 FORMATOS = {"dia": ("longo", "curto", "simples"), "data": ("ponto", "extenso", "longa", "media", "numerica", "curta"),
             "hora": ("24", "24s", "12", "12s")}
 
@@ -85,6 +86,9 @@ ESTILOS_DO_SISTEMA = ("linhas", "numero", "anel", "arco", "segmentos", "historic
 ESTILOS_DO_MERCADO = ("lista", "cartoes", "chips", "destaque", "colunas", "letreiro", "texto")
 
 
+TEXTOS_COM_FONTE = ("temperatura", "descricao", "titulo", "artista", "rotulo", "valor", "detalhe", "variacao")
+
+
 def limpar_elemento(e):
     """Só guarda o que o programa conhece, com valores dentro dos limites."""
     if e.get("tipo") not in TIPOS:
@@ -96,6 +100,14 @@ def limpar_elemento(e):
     for chave in ("cartao", "sombra", "segundos", "data", "formato12", "cores_variacao"):
         if chave in e:
             limpo[chave] = bool(e[chave])
+    if isinstance(e.get("fontes"), dict):  # fonte própria de cada texto do widget
+        limpo["fontes"] = {c: str(e["fontes"][c])[:120] for c in TEXTOS_COM_FONTE if e["fontes"].get(c)}
+    # tamanho da caixa em % do monitor (0 = automático), sem mexer no tamanho das letras
+    for chave in ("largura", "altura"):
+        if _numero(e.get(chave), 0, 100, 0):
+            limpo[chave] = _numero(e[chave], 2, 100, 0)
+    if "travado" in e:
+        limpo["travado"] = bool(e["travado"])
     if "texto" in e:
         limpo["texto"] = str(e["texto"])[:500]
     for chave, minimo, maximo, padrao in (("espaco", -0.2, 1.5, 0), ("palavras", 0, 2, 0), ("linha", 0.7, 2.5, 1.15),
@@ -132,7 +144,7 @@ def limpar_elemento(e):
             limpo["itens"] = [i for i in dict.fromkeys(e["itens"]) if i in ITENS_DO_SISTEMA]
         limpo["estilo"] = _escolha("linhas" if e.get("estilo") == "barra" else e.get("estilo"), ESTILOS_DO_SISTEMA)
     elif e["tipo"] == "mercado":
-        codigos = [mercado.valido(c) for c in e.get("ativos", [])[:12]]
+        codigos = [mercado.valido(c) for c in e.get("ativos", [])[:30]]
         limpo["ativos"] = [c for c in dict.fromkeys(codigos) if c]
         limpo["estilo"] = _escolha(e.get("estilo"), ESTILOS_DO_MERCADO)
     elif e["tipo"] == "imagem":
@@ -254,7 +266,7 @@ class Api:
                      encaixe=tela.get("encaixe") if tela.get("encaixe") in ("cover", "contain", "fill") else "cover",
                      zoom=_numero(tela.get("zoom"), 1, 4, 1), px=_numero(tela.get("px"), 0, 100, 50),
                      py=_numero(tela.get("py"), 0, 100, 50),
-                     elementos=[limpar_elemento(e) for e in tela.get("elementos", [])[:40]],
+                     elementos=[limpar_elemento(e) for e in tela.get("elementos", [])[:80]],
                      efeitos=[limpar_efeito(e) for e in tela.get("efeitos", [])[:20]])
         self._aplicar()
         return True
