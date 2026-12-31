@@ -27,6 +27,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-s
 html.foto #elementos{visibility:hidden}  /* a foto para a tela de bloqueio vai sem os widgets */
 .el.clima .hora{font-family:var(--f-temperatura,inherit)}
 .el.clima .menor{font-family:var(--f-descricao,inherit)}
+.el.clima .umidade svg{width:.9em;height:.9em;margin-right:.25em;vertical-align:-.1em;fill:currentColor}
 .musica .titulo{font-family:var(--f-titulo,inherit)}
 .musica .artista{font-family:var(--f-artista,inherit)}
 .pm-rotulo,.pc-nome{font-family:var(--f-rotulo,inherit)}

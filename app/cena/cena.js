@@ -95,6 +95,15 @@ function relogio(e, caixa) {
   caixa.append(pilha);
 }
 
+// gotinha no lugar da palavra, desenhada na cor do texto
+function umidade(valor) {
+  const linha = no("div", "menor umidade");
+  linha.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2C8 1.2 3 7 3 10.3a5 5 0 0 0 10 0C13 7 8 1.2 8 1.2Z"/></svg>';
+  linha.title = tr("Umidade");
+  linha.append(valor + "%");
+  return linha;
+}
+
 function conteudo(e, caixa) {
   if (e.tipo === "relogio") relogio(e, caixa);
   else if (e.tipo === "sistema") Paineis.sistema(e, caixa, vivos.sistema);
@@ -103,7 +112,7 @@ function conteudo(e, caixa) {
     const c = vivos.clima;
     caixa.append(no("div", "hora", c ? c.temperatura + "°" : "--°"),
                  no("div", "menor", c ? `${tr(c.texto)} ${tr("em")} ${c.cidade}` : !chegaram || "clima" in vivos ? "Carregando…" : "Escolha a cidade nos ajustes do widget"));
-    if (e.umidade !== false && c && c.umidade != null) caixa.append(no("div", "menor", `${tr("Umidade")} ${c.umidade}%`));
+    if (e.umidade !== false && c && c.umidade != null) caixa.append(umidade(c.umidade));
   } else if (e.tipo === "texto") {
     caixa.textContent = e.texto || tr("Seu texto");
     caixa.style.whiteSpace = "pre";
