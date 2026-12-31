@@ -1253,10 +1253,10 @@ function previaDaBarra() {
     if (fundo) alvo.style.backgroundImage = `url("${fundo}")`;
   }
 }
-function mudarBarra() {
+function mudarBarra(ver = null) {
   previaDaBarra();
   clearTimeout(barraTempo);
-  barraTempo = setTimeout(() => chamar("barra_salvar", B.ajustes), 150);
+  barraTempo = setTimeout(() => chamar("barra_salvar", B.ajustes, ver), 150);
 }
 async function desenharBarra(novo) {
   B = novo || await chamar("barra_estado");
@@ -1264,12 +1264,14 @@ async function desenharBarra(novo) {
   const grupo = (titulo, onde) => {
     const estado = a[onde];
     return secao(titulo,
-      faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(); }),
-      faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(); }),
-      faixa("Folga em cima e embaixo", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(); }),
-      faixa("Encurtar os lados", estado.margem_x || 0, 0, 600, 5, v => { estado.margem_x = v; mudarBarra(); }),
-      seletorDeCor("Cor", estado.cor, v => { estado.cor = v; if (!estado.forca) estado.forca = 60; mudarBarra(); }),
-      faixa("Força da cor", estado.forca, 0, 100, 1, v => { estado.forca = v; mudarBarra(); }));
+      faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(onde); }),
+      faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(onde); }),
+      faixa("Folga em cima e embaixo", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(onde); }),
+      faixa("Encurtar os lados", estado.margem_x || 0, 0, 600, 5, v => { estado.margem_x = v; mudarBarra(onde); }),
+      seletorDeCor("Cor", estado.cor, v => { estado.cor = v; if (!estado.forca) estado.forca = 60; mudarBarra(onde); }),
+      faixa("Força da cor", estado.forca, 0, 100, 1, v => { estado.forca = v; mudarBarra(onde); }),
+      texto(onde === "area" ? "Vale quando não há janela maximizada. Ao mexer aqui, a barra mostra o resultado por 8 segundos."
+                            : "Vale com uma janela maximizada no monitor. Ao mexer aqui, a barra mostra o resultado por 8 segundos."));
   };
   const windows = (rotulo, nome, opcoes) => escolha(rotulo, opcoes, String(w[nome]), async v => {
     desenharBarra(await chamar("barra_opcao", nome, +v).catch(() => null));

@@ -154,6 +154,7 @@ class Barra:
         self.saindo = threading.Event()
         self.feito = {}  # (barra, o que) -> valor que pusemos, para não repetir e para devolver como estava
         self.cobertos = set()
+        self.ver = (None, 0)  # ("area" ou "janela", até quando): mostra o que está sendo ajustado
         self.trava = threading.Lock()
         self.nativa = barra_nativa.Transparencia(DADOS / "barra", lambda: self._injetando(True))
         self.aviso = ""
@@ -219,7 +220,9 @@ class Barra:
                 self.cobertos = desktop.monitores_cobertos()
             for hwnd in barras():
                 info = desktop._info(_u.MonitorFromWindow(hwnd, 2))
-                e = ajustes["janela" if info.nome in self.cobertos else "area"]
+                # enquanto a pessoa mexe numa das seções, a barra mostra essa, haja ou não janela maximizada
+                onde, ate = self.ver
+                e = ajustes[onde if time.monotonic() < ate else "janela" if info.nome in self.cobertos else "area"]
                 opacidade = e["opacidade"]
                 if ajustes.get("passar") and _cursor_em(hwnd):
                     opacidade = ajustes["passar"]
@@ -261,6 +264,9 @@ class Barra:
             try:
                 ajustes = self.config.dados["barra"]
                 # o mouse é olhado a cada volta; as janelas maximizadas, a cada 0,6 s
+                if self.ver[1] and time.monotonic() >= self.ver[1]:  # acabou a amostra: volta à regra
+                    self.ver = (None, 0)
+                    self.aplicar()
                 if (ajustes["ligado"] and (ajustes.get("passar") or volta % 5 == 0)) or (self.feito and volta % 5 == 0):
                     self.aplicar(olhar_janelas=volta % 5 == 0)
             except Exception as erro:  # um defeito aqui não derruba o resto do programa

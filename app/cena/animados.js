@@ -144,7 +144,7 @@ const Animados = (() => {
     }
   }
 
-  // o movimento: cada ponto lê o relevo um pouco deslocado (sem emendas) e o grão no lugar exato (sem borrar).
+  // o movimento: cada ponto lê o relevo e o grão um pouco deslocados, sem cortar a imagem em faixas.
   // A conta da cor é a mesma do desenho parado.
   let placa;  // undefined: ainda não criada; null: sem WebGL
   function criarPlaca() {
@@ -167,7 +167,13 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, tam.y - gl_FragCoord.y), p = px / m;
   vec2 d = vec2(sin(p.y * .021 + t * 1.3 + sin(p.x * .006 - t * .4) * 1.5) + .5 * sin(p.y * .057 - t * 2.1 + p.x * .011),
                 sin(p.x * .009 - t * .9 + p.y * .013) + .5 * sin(p.x * .023 + t * 1.7 - p.y * .017));
-  vec4 r = texture2D(relevo, (px + d * amplitude) / tam), g = texture2D(graos, px / tam);
+  vec4 r = texture2D(relevo, (px + d * amplitude) / tam);
+  // o grão anda junto, sempre lido num ponto inteiro (nítido); o sorteio por ponto faz cada um pular na sua
+  // hora, em vez de uma linha inteira pular de uma vez
+  vec2 pula = fract(sin(vec2(dot(px, vec2(12.9898, 78.233)), dot(px, vec2(39.346, 11.135)))) * 43758.5453) - .5;
+  vec2 onde = floor(px + d * amplitude * .8 + pula) + .5;
+  onde = tam - abs(tam - abs(onde));  // na beirada, espelha
+  vec4 g = texture2D(graos, onde / tam);
   float luz = r.r * 2., v = (r.g - .5) / 3. + g.r - .5;
   // os grãos que pegam a luz acompanham a crista, acendendo e apagando aos poucos
   v += smoothstep(-.012, .012, g.g - (1. - (.03 + r.b * 2. * .13) * q)) * (.14 + g.b * .8);

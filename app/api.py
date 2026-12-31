@@ -2,6 +2,7 @@
 import copy
 import re
 import shutil
+import time
 from pathlib import Path
 
 import webview
@@ -430,10 +431,12 @@ class Api:
         return {"ajustes": self._cfg.dados["barra"], "windows": barra.comportamento(),
                 "aviso": self._barra.aviso if self._barra else ""}
 
-    def barra_salvar(self, ajustes):
+    def barra_salvar(self, ajustes, ver=None):
         self._cfg.dados["barra"] = limpar_barra(ajustes)
         self._cfg.salvar()
         if self._barra:
+            if ver in ("area", "janela"):
+                self._barra.ver = (ver, time.monotonic() + 8)
             self._barra.aplicar()
         return self.barra_estado()
 
