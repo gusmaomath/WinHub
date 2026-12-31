@@ -809,7 +809,12 @@ function desenharPainel() {
           await guardar(m.id, 0);
         }
         atualizarPrevias();
-      }, "inteiro") : null), ...secaoDeEfeitos(t)];
+      }, "inteiro") : null,
+      botao("Usar na tela de bloqueio", async () => {
+        if (!await perguntar("Usar na tela de bloqueio?", "A imagem da tela de bloqueio e de senha do Windows passa a ser este fundo, parado e sem os widgets. Para voltar ao que era, use Personalização → Tela de bloqueio no Windows.", "Usar")) return;
+        avisar("Aplicando…");
+        avisar(await chamar("tela_de_bloqueio", monitor));
+      }, "inteiro")), ...secaoDeEfeitos(t)];
   if (item(t.fundo)?.tipo === "aovivo")
     partes.push(texto("Sem fundo próprio, o vidro dos widgets não enxerga o que está por baixo: use cor e brilho."));
   if (t.elementos.length) partes.push(el("h3", {textContent: "Neste monitor"}), el("div", {classe: "lista"},

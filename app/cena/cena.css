@@ -24,6 +24,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;user-s
 .alca.lado{bottom:max(calc(50% - 7px * var(--inverso,1)),calc(9px * var(--inverso,1)));cursor:ew-resize;border-radius:3px}
 .alca.baixo{right:max(calc(50% - 7px * var(--inverso,1)),calc(9px * var(--inverso,1)));cursor:ns-resize;border-radius:3px}
 .el .menor{font-size:.3em;opacity:.85}
+html.foto #elementos{visibility:hidden}  /* a foto para a tela de bloqueio vai sem os widgets */
 .el.clima .hora{font-family:var(--f-temperatura,inherit)}
 .el.clima .menor{font-family:var(--f-descricao,inherit)}
 .musica .titulo{font-family:var(--f-titulo,inherit)}

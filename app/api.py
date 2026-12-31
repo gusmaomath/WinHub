@@ -11,6 +11,7 @@ from pesquisa import atalho
 from nucleo import atualizacao
 from area import barra
 from area import biblioteca
+from area import bloqueio
 from nucleo import config
 from nucleo import idioma
 from informacoes import dados_vivos
@@ -259,6 +260,15 @@ class Api:
         self._papel.aplicar()
 
     # ---------- telas ----------
+
+    def tela_de_bloqueio(self, monitor):
+        with self._papel.trava:
+            item = self._papel.janelas.get(str(monitor))
+        if not item or item["aovivo"]:
+            raise ValueError("Escolha um fundo do WinHub neste monitor primeiro.")
+        bloqueio.usar(item["janela"])
+        return "Pronto: o fundo está na tela de bloqueio."
+
 
     def salvar_tela(self, monitor, tela):
         atual = self._cfg.tela(str(monitor))

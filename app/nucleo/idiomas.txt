@@ -618,3 +618,12 @@ Vale quando não há janela maximizada. Ao mexer aqui, a barra mostra o resultad
 Vale com uma janela maximizada no monitor. Ao mexer aqui, a barra mostra o resultado por 8 segundos.¦Applies with a maximized window on the monitor. While you adjust, the taskbar shows the result for 8 seconds.¦Se aplica con una ventana maximizada en el monitor. Al ajustar, la barra muestra el resultado durante 8 segundos.
 Umidade¦Humidity¦Humedad
 Mostrar umidade¦Show humidity¦Mostrar humedad
+Usar na tela de bloqueio¦Use on lock screen¦Usar en la pantalla de bloqueo
+Usar na tela de bloqueio?¦Use on the lock screen?¦¿Usar en la pantalla de bloqueo?
+A imagem da tela de bloqueio e de senha do Windows passa a ser este fundo, parado e sem os widgets. Para voltar ao que era, use Personalização → Tela de bloqueio no Windows.¦The Windows lock and sign-in screen image becomes this background, still and without widgets. To go back, use Personalization → Lock screen in Windows.¦La imagen de la pantalla de bloqueo e inicio de sesión de Windows pasa a ser este fondo, fijo y sin widgets. Para volver, usa Personalización → Pantalla de bloqueo en Windows.
+Usar¦Use¦Usar
+Aplicando…¦Applying…¦Aplicando…
+Pronto: o fundo está na tela de bloqueio.¦Done: the background is on the lock screen.¦Listo: el fondo está en la pantalla de bloqueo.
+Escolha um fundo do WinHub neste monitor primeiro.¦Choose a WinHub background for this monitor first.¦Elige primero un fondo de WinHub en este monitor.
+O Windows não aceitou a imagem na tela de bloqueio.¦Windows did not accept the lock screen image.¦Windows no aceptó la imagen de la pantalla de bloqueo.
+Não consegui fotografar o fundo.¦I could not capture the background.¦No pude capturar el fondo.
