@@ -616,3 +616,5 @@ Este bloco já tem um item só.¦This block already has a single item.¦Este blo
 Cabem até 80 widgets por monitor.¦Up to 80 widgets fit per monitor.¦Caben hasta 80 widgets por monitor.
 Vale quando não há janela maximizada. Ao mexer aqui, a barra mostra o resultado por 8 segundos.¦Applies when no window is maximized. While you adjust, the taskbar shows the result for 8 seconds.¦Se aplica cuando no hay ventana maximizada. Al ajustar, la barra muestra el resultado durante 8 segundos.
 Vale com uma janela maximizada no monitor. Ao mexer aqui, a barra mostra o resultado por 8 segundos.¦Applies with a maximized window on the monitor. While you adjust, the taskbar shows the result for 8 seconds.¦Se aplica con una ventana maximizada en el monitor. Al ajustar, la barra muestra el resultado durante 8 segundos.
+Umidade¦Humidity¦Humedad
+Mostrar umidade¦Show humidity¦Mostrar humedad

@@ -98,7 +98,7 @@ def limpar_elemento(e):
              "x": _numero(e.get("x"), 0, 100, 50), "y": _numero(e.get("y"), 0, 100, 50),
              "tamanho": _numero(e.get("tamanho"), 0.8, 90, 4), "opacidade": _numero(e.get("opacidade"), 0.05, 1, 1),
              "fonte": str(e.get("fonte") or "Segoe UI")[:120], "cor": str(e.get("cor") or "#ffffff")[:9]}
-    for chave in ("cartao", "sombra", "segundos", "data", "formato12", "cores_variacao"):
+    for chave in ("cartao", "sombra", "segundos", "data", "formato12", "cores_variacao", "umidade"):
         if chave in e:
             limpo[chave] = bool(e[chave])
     if isinstance(e.get("fontes"), dict):  # fonte própria de cada texto do widget

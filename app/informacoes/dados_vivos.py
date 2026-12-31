@@ -57,9 +57,10 @@ def procurar_cidade(nome):
 
 def _clima(cidade):
     q = urllib.parse.urlencode({"latitude": cidade["lat"], "longitude": cidade["lon"],
-                                "current": "temperature_2m,weather_code", "timezone": "auto"})
+                                "current": "temperature_2m,relative_humidity_2m,weather_code", "timezone": "auto"})
     atual = _json("https://api.open-meteo.com/v1/forecast?" + q)["current"]
-    return {"temperatura": round(atual["temperature_2m"]), "texto": CODIGOS.get(atual["weather_code"], ""),
+    umidade = atual.get("relative_humidity_2m")
+    return {"temperatura": round(atual["temperature_2m"]), "umidade": None if umidade is None else round(umidade), "texto": CODIGOS.get(atual["weather_code"], ""),
             "cidade": cidade["nome"].split(",")[0]}
 
 

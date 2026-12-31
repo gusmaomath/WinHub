@@ -103,6 +103,7 @@ function conteudo(e, caixa) {
     const c = vivos.clima;
     caixa.append(no("div", "hora", c ? c.temperatura + "°" : "--°"),
                  no("div", "menor", c ? `${tr(c.texto)} ${tr("em")} ${c.cidade}` : !chegaram || "clima" in vivos ? "Carregando…" : "Escolha a cidade nos ajustes do widget"));
+    if (e.umidade !== false && c && c.umidade != null) caixa.append(no("div", "menor", `${tr("Umidade")} ${c.umidade}%`));
   } else if (e.tipo === "texto") {
     caixa.textContent = e.texto || tr("Seu texto");
     caixa.style.whiteSpace = "pre";

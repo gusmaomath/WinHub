@@ -724,7 +724,7 @@ function propriedades(e, aplicar, remover, redesenhar) {
         desenharTudo();
       }))), secaoDasLetras(e, aplicar));
   }
-  if (e.tipo === "clima") partes.push(blocoCidade());
+  if (e.tipo === "clima") partes.push(marca("Mostrar umidade", e.umidade !== false, v => aplicar("umidade", v)), blocoCidade());
   partes.push(el("div", {classe: "botoes"}, botao("Centralizar", () => { aplicar("x", 50); }),
     botao("Remover", remover, "perigo")));
   return partes;
