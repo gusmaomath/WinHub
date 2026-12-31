@@ -44,7 +44,7 @@ h1{font:700 15px var(--fonte-titulo);letter-spacing:-.02em;white-space:nowrap}
 body.sem-esq nav,body.sem-dir aside{display:none}
 #catalogo details{margin-top:10px}
 .catalogo-lista{display:flex;flex-direction:column;gap:2px}
-.catalogo-lista button i{width:28px;flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--destaque-texto);text-align:center}
+.catalogo-lista button i{width:36px;flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--destaque-texto);text-align:center}
 h2{font:700 15px var(--fonte-titulo);margin:28px 0 8px}
 figcaption,h3,summary{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--tinta-fraca)}
 h3{margin:18px 0 8px}
@@ -142,6 +142,8 @@ body.arrastando iframe{pointer-events:none}
 ::-webkit-scrollbar-thumb:hover{background-color:var(--borda-forte)}
 
 details{border-top:1px solid var(--borda);padding:0 0 4px;margin-top:6px}
+details[open]{padding-bottom:12px}
+details[open]>:last-child{margin-bottom:0}
 summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:12px 0 9px}
 summary:hover{color:var(--tinta)}
 summary::after{content:"›";font-size:16px;transition:transform .15s}
@@ -211,6 +213,22 @@ canvas.miniatura{display:block}
 
 .item{cursor:pointer}
 .item.sel{border-color:var(--destaque);box-shadow:0 0 0 1px var(--destaque)}
+/* respiro: a dica nunca encosta no botão ou no campo de cima */
+aside p.fraco,.painel-aba p.fraco{margin:10px 0 6px;line-height:1.5}
+.painel-aba .botoes{margin-top:14px}
+#catalogo input{margin-top:8px}
+aside{scrollbar-gutter:stable}
+aside>details:first-child{border-top:0;margin-top:0}
+/* no painel lateral, todos os controles começam na mesma coluna */
+aside .campo:has(>.regulavel,>select,>input[type=text]){display:grid;grid-template-columns:104px minmax(0,1fr)}
+aside .campo>.regulavel{width:100%}
+aside .campo>select,aside .campo>input[type=text]{width:100%;max-width:none}
+aside .parte .campo:has(>.regulavel,>select,>input[type=text]){grid-template-columns:88px minmax(0,1fr)}
+aside .regulavel input[type=number]{width:56px}
+aside .campo>.segmentos{flex:none}
+aside .campo.empilhado{flex-direction:column;align-items:stretch;gap:6px}
+.campo.empilhado>.segmentos button{flex:1}
+.botoes button.inteiro{flex-basis:100%}
 aside>.miniatura{border-radius:var(--raio-cartao);margin-top:14px}
 aside>h3:first-child,aside>p:first-child{margin-top:14px}
 aside>.alerta{margin-top:12px}

@@ -45,6 +45,8 @@ function perguntar(titulo, frase, ok = "Confirmar", perigo = false) {
   return new Promise(fim => d.onclose = () => { d.remove(); fim(d.returnValue === "sim"); });
 }
 function campo(rotulo, controle) { return el("div", {classe: "campo"}, el("span", {textContent: rotulo}), controle); }
+// rótulo em cima e controle na largura toda, para o que não cabe ao lado
+function empilhado(rotulo, controle) { const c = campo(rotulo, controle); c.classList.add("empilhado"); return c; }
 // o seletor de cor manda dezenas de avisos por segundo: aplica o mais recente, sem fazer fila
 function aoMexer(entrada, aplicar) {
   let marcado = false;
@@ -84,7 +86,8 @@ function escolha(rotulo, opcoes, valor, aoMudar) {
         grupo.querySelectorAll("button").forEach(b => b.classList.toggle("ativo", b === ev.currentTarget));
         aoMudar(String(v));
       }})));
-    return campo(rotulo, grupo);
+    // opções compridas não cabem ao lado do rótulo (vale o texto já traduzido)
+    return opcoes.map(o => tr(o[1])).join("").length > 14 ? empilhado(rotulo, grupo) : campo(rotulo, grupo);
   }
   const s = el("select", {}, ...opcoes.map(([v, t]) => new Option(tr(t), v)));
   s.value = valor ?? "";
@@ -373,9 +376,23 @@ function secaoDeDesenho(e, aplicar) {
     ladrilho(nome, atual === v, palco => {
       const amostra = el("span", {classe: "amostra-painel"});
       if (pc) Paineis.sistema({id: "ex" + v, estilo: v, itens: ["cpu", "memoria"], historia: HISTORIA_EXEMPLO}, amostra, DADOS_EXEMPLO);
-      else Paineis.mercado({estilo: v, ativos: ["dolar", "euro", "btc"]}, amostra, MERCADO_EXEMPLO);
+      else Paineis.mercado({estilo: v, ativos: v === "texto" ? ["dolar", "euro"] : ["dolar", "euro", "btc"]}, amostra, MERCADO_EXEMPLO);
       palco.append(amostra);
+      if (v !== "letreiro") caberNaMiniatura(palco, amostra);
     }, () => aplicar("estilo", v)))));
+}
+
+// reduz a amostra até nada dela ficar cortado na miniatura
+function caberNaMiniatura(palco, amostra) {
+  const vigia = new ResizeObserver(() => {
+    if (!palco.clientWidth) return;
+    vigia.disconnect();
+    const caixas = [amostra, ...amostra.querySelectorAll("*")].map(n => n.getBoundingClientRect()).filter(r => r.width);
+    const medida = (de, ate) => Math.max(...caixas.map(r => r[ate])) - Math.min(...caixas.map(r => r[de]));
+    const sobra = Math.min((palco.clientWidth - 12) / medida("left", "right"), (palco.clientHeight - 8) / medida("top", "bottom"));
+    if (sobra < 1) amostra.style.zoom = .78 * sobra;
+  });
+  vigia.observe(palco);
 }
 
 // ---------- blocos de uma métrica só (ou de um ativo só) ----------
@@ -792,13 +809,13 @@ function desenharPainel() {
           await guardar(m.id, 0);
         }
         atualizarPrevias();
-      }) : null), ...secaoDeEfeitos(t)];
+      }, "inteiro") : null), ...secaoDeEfeitos(t)];
   if (item(t.fundo)?.tipo === "aovivo")
     partes.push(texto("Sem fundo próprio, o vidro dos widgets não enxerga o que está por baixo: use cor e brilho."));
   if (t.elementos.length) partes.push(el("h3", {textContent: "Neste monitor"}), el("div", {classe: "lista"},
     ...t.elementos.map(x => botao(NOMES[x.tipo] + (x.texto ? ": " + x.texto.slice(0, 20) : ""),
       () => { selecionado = x.id; desenharPainel(); atualizarPrevias(); }))));
-  painel.replaceChildren(...partes);
+  painel.replaceChildren(...partes.filter(Boolean));
 }
 
 function tecla(k, shift, ctrl) {
@@ -1294,7 +1311,7 @@ async function desenharBarra(novo) {
     transparente ? null : secao("Efeito",
       marca("Controlar a barra", a.ligado, v => { a.ligado = v; mudarBarra(); }),
       faixa("Opacidade com o mouse em cima", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
-      campo("Estilo pronto", el("div", {classe: "segmentos"}, ...estilos.map(([nome, p]) => botao(nome, () => {
+      empilhado("Estilo pronto", el("div", {classe: "segmentos"}, ...estilos.map(([nome, p]) => botao(nome, () => {
         a.ligado = true;
         Object.assign(a.area, p);
         Object.assign(a.janela, p);
@@ -1302,7 +1319,7 @@ async function desenharBarra(novo) {
         mudarBarra();
         desenharBarra(B);
       }, a.ligado && Object.keys(p).every(k => a.area[k] === p[k]) ? "ativo" : "")))),
-      campo("Área de trabalho e janela iguais", botao("Copiar para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
+      empilhado("Área de trabalho e janela iguais", botao("Copiar para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
     transparente ? null : grupo("Na área de trabalho", "area"),
     transparente ? null : grupo("Com janela maximizada", "janela"),
     secao("Comportamento do Windows",
