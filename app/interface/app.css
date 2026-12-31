@@ -77,6 +77,10 @@ aside{width:320px;flex:none;border-left:1px solid var(--borda-suave);background:
 .campo>span{color:var(--tinta-fraca);font-size:12.5px;flex:0 1 auto}
 .campo>select,.campo>input[type=text]{flex:1;max-width:190px}
 .campo>input[type=range]{max-width:150px}
+.campo>.regulavel{display:flex;align-items:center;gap:8px;flex:0 1 210px;min-width:0;color:var(--tinta)}
+.regulavel input[type=range]{flex:1;min-width:0}
+.regulavel input[type=number]{flex:none;width:64px;min-height:26px;padding:2px 4px 2px 8px;font-variant-numeric:tabular-nums}
+.cartoes .campo>.regulavel{width:100%}
 .campo .limpar{min-height:24px;padding:0 7px;font-size:11px}
 .segmentos{display:flex;gap:2px;padding:2px;border:1px solid var(--borda);border-radius:var(--raio-controle);background:var(--encaixe)}
 .segmentos button{min-height:26px;padding:0 10px;border:0;background:none;border-radius:6px;font-size:12px;color:var(--tinta-fraca);white-space:nowrap}

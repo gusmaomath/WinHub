@@ -57,8 +57,20 @@ function aoMexer(entrada, aplicar) {
 function faixa(rotulo, valor, min, max, passo, aoMudar) {
   const i = el("input", {type: "range", min, max, step: passo});
   i.value = valor;
+  // ao lado, o valor em número: a barra serve para chegar perto, a caixa para acertar em cheio
+  const n = el("input", {type: "number", min, max, step: passo});
+  const curto = v => Math.round(v * 100) / 100;
+  n.value = curto(valor != null && isFinite(valor) ? +valor : +i.value);
   aoMexer(i, () => aoMudar(+i.value));
-  return campo(rotulo, i);
+  i.addEventListener("input", () => n.value = curto(+i.value));
+  n.onchange = () => {  // Enter, setas da caixa ou sair dela; digitar pela metade não aplica nada
+    if (n.value === "" || !isFinite(+n.value)) return n.value = curto(+i.value);
+    const v = Math.min(max, Math.max(min, +n.value));
+    n.value = curto(v);
+    i.value = v;
+    aoMudar(v);
+  };
+  return campo(rotulo, el("span", {classe: "regulavel"}, i, n));
 }
 function marca(rotulo, valor, aoMudar) {
   const i = el("input", {type: "checkbox", checked: !!valor});
@@ -471,6 +483,8 @@ const EFEITOS = {chuva: ["Chuva", "#b8d4ff"], neve: ["Neve", "#ffffff"], poeira:
   raios: ["Raios de luz", "#ffe9b0"], granulado: ["Granulado", "#ffffff"], estrelas: ["Estrelas piscando", "#ffffff"],
   respingos: ["Respingos de chuva", "#cfe0ff"], bolhas: ["Bolhas", "#bfe9ff"], faiscas: ["Faíscas", "#ffc25c"]};
 
+// nestes não há o que inclinar: o controle nem aparece
+const SEM_INCLINACAO = ["luz", "vinheta", "granulado", "vagalumes", "neblina", "estrelas"];
 // efeitos que mexem na própria imagem: os controles de cada um, além da força
 const V = ["velocidade", "Velocidade", 0, 300], E = ["escala", "Tamanho", 10, 400], A = ["angulo", "Direção", -180, 180];
 const R = ["raio", "Raio", 5, 150], X = ["ax", "Posição horizontal", 0, 100], Y = ["ay", "Posição vertical", 0, 100];
@@ -557,7 +571,8 @@ function blocosDeEfeito(lista, mudar) {
       marca("Na frente dos widgets", c.frente, v => mudar(l => l[n].frente = v)),
       seletorDeCor("Cor", c.cor, v => mudar(l => l[n].cor = v, false)),
       ajuste("Opacidade", "opacidade", 0, 100), ajuste("Quantidade", "quantidade", 1, 100),
-      ajuste("Velocidade", "velocidade", 10, 300), ajuste("Tamanho", "tamanho", 20, 300), ajuste("Inclinação", "angulo", -45, 45)));
+      ajuste("Velocidade", "velocidade", 10, 300), ajuste("Tamanho", "tamanho", 20, 300),
+      SEM_INCLINACAO.includes(c.tipo) ? null : ajuste("Inclinação", "angulo", -45, 45)));
     return bloco;
   });
 }

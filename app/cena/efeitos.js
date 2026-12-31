@@ -185,7 +185,7 @@ const Efeitos = (() => {
       }
     },
     respingos(c, l, a, t, e, m) {
-      const r = sorteio(149), n = e.quantidade * 2;
+      const r = sorteio(149), n = e.quantidade * 2, gira = (e.angulo || 0) * Math.PI / 180;
       c.strokeStyle = c.fillStyle = e.cor;
       for (let i = 0; i < n; i++) {
         const periodo = .7 + r() * .9, ciclo = t / periodo + r(), k = Math.floor(ciclo), p = ciclo - k;
@@ -196,12 +196,13 @@ const Efeitos = (() => {
         c.globalAlpha = e.opacidade / 100 * (1 - p) * perto;
         c.lineWidth = Math.max(.6, 1.6 * m * perto);
         c.beginPath();
-        c.ellipse(x, y, raio, raio * .32, 0, 0, 6.29);
+        c.ellipse(x, y, raio, raio * .32, gira, 0, 6.29);
         c.stroke();
         if (p < .35) for (let g = 0, gotas = 2 + Math.floor(q() * 3); g < gotas; g++) {  // as gotas que saltam
           const lado = (q() - .5) * 2.2, alto = (10 + q() * 22) * perto * m, s = (.5 + q()) * perto * e.tamanho / 100 * m;
           c.beginPath();
-          c.arc(x + lado * raio, y - Math.sin(p / .35 * Math.PI) * alto, s, 0, 6.29);
+          const salto = Math.sin(p / .35 * Math.PI) * alto;
+          c.arc(x + lado * raio + salto * Math.sin(gira), y - salto * Math.cos(gira), s, 0, 6.29);
           c.fill();
         }
       }
@@ -212,7 +213,7 @@ const Efeitos = (() => {
       for (let i = 0; i < n; i++) {
         const fundo = .35 + r() * .65, fase = r() * 6.28, raio = 18 * fundo * e.tamanho / 100 * m;
         const y = a + raio - volta(r() * a + t * 55 * fundo * m, a + raio * 2);
-        const x = volta(r() * l + Math.sin(t * .9 + fase) * 18 * m, l);
+        const x = volta(r() * l + Math.sin(t * .9 + fase) * 18 * m + (a - y) * Math.tan((e.angulo || 0) * Math.PI / 180), l);
         c.globalAlpha = e.opacidade / 100 * fundo;
         c.lineWidth = Math.max(.6, 1.4 * m);
         c.beginPath();
