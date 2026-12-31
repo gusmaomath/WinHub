@@ -1257,93 +1257,25 @@ function desenharBusca() {
 
 // ---------- Barra de tarefas ----------
 
-let B = null, barraTempo = null;
-const rgbaDe = (cor, a) => `rgba(${[1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)).join()},${a})`;
+let B = null;
 function previaDaBarra() {
-  for (const [onde, janela] of [["area", false], ["janela", true]]) {
-    const alvo = $("previa_" + onde);
-    if (!alvo) continue;
-    const estado = B.ajustes[onde], ligado = B.ajustes.ligado;
-    const barraMini = el("div", {classe: "mini-barra"}, el("div", {classe: "icones"}, el("i"), el("i"), el("i"), el("i"), el("i")), el("span", {textContent: "14:32"}));
-    const tom = rgbaDe(estado.cor, ligado ? estado.forca / 100 * .5 : 0);
-    barraMini.style.background = `linear-gradient(${tom},${tom}),#1c1c1f`;
-    barraMini.style.opacity = ligado ? estado.opacidade / 100 : 1;
-    if (ligado) Object.assign(barraMini.style, {left: (estado.margem_x || 0) / 4 + "px", right: (estado.margem_x || 0) / 4 + "px",
-      bottom: (estado.margem_y || 0) + "px", borderRadius: (estado.raio || 0) + "px"});
-    alvo.replaceChildren(janela ? el("div", {classe: "mini-janela", textContent: "Janela maximizada"}) : "", barraMini);
-    const fundo = fundoDaPrevia();
-    if (fundo) alvo.style.backgroundImage = `url("${fundo}")`;
-  }
-}
-function mudarBarra(ver = null) {
-  previaDaBarra();
-  clearTimeout(barraTempo);
-  barraTempo = setTimeout(() => chamar("barra_salvar", B.ajustes, ver), 150);
+  const alvo = $("previa_area");
+  const barraMini = el("div", {classe: "mini-barra"}, el("div", {classe: "icones"}, el("i"), el("i"), el("i"), el("i"), el("i")), el("span", {textContent: "14:32"}));
+  barraMini.style.background = B.ajustes.ligado && B.ajustes.transparente ? "transparent" : "#1c1c1f";
+  alvo.replaceChildren(barraMini);
+  const fundo = fundoDaPrevia();
+  if (fundo) alvo.style.backgroundImage = `url("${fundo}")`;
 }
 async function desenharBarra(novo) {
   B = novo || await chamar("barra_estado");
-  const a = B.ajustes, w = B.windows;
-  const grupo = (titulo, onde) => {
-    const estado = a[onde];
-    return secao(titulo,
-      faixa("Opacidade da barra", estado.opacidade, 5, 100, 1, v => { estado.opacidade = v; mudarBarra(onde); }),
-      faixa("Cantos arredondados", estado.raio || 0, 0, 40, 1, v => { estado.raio = v; mudarBarra(onde); }),
-      faixa("Folga em cima e embaixo", estado.margem_y || 0, 0, 12, 1, v => { estado.margem_y = v; mudarBarra(onde); }),
-      faixa("Encurtar os lados", estado.margem_x || 0, 0, 600, 5, v => { estado.margem_x = v; mudarBarra(onde); }),
-      seletorDeCor("Cor", estado.cor, v => { estado.cor = v; if (!estado.forca) estado.forca = 60; mudarBarra(onde); }),
-      faixa("Força da cor", estado.forca, 0, 100, 1, v => { estado.forca = v; mudarBarra(onde); }),
-      texto(onde === "area" ? "Vale quando não há janela maximizada. Ao mexer aqui, a barra mostra o resultado por 8 segundos."
-                            : "Vale com uma janela maximizada no monitor. Ao mexer aqui, a barra mostra o resultado por 8 segundos."));
-  };
-  const windows = (rotulo, nome, opcoes) => escolha(rotulo, opcoes, String(w[nome]), async v => {
-    desenharBarra(await chamar("barra_opcao", nome, +v).catch(() => null));
-  });
-  const simNao = [["0", "Não"], ["1", "Sim"]];
-  const estilos = [["Normal", {opacidade: 100, forca: 0, raio: 0, margem_x: 0, margem_y: 0}],
-    ["Ilha flutuante", {opacidade: 92, forca: 0, raio: 18, margem_x: 0, margem_y: 3}],
-    ["Discreta", {opacidade: 35, forca: 0, raio: 0, margem_x: 0, margem_y: 0}]];
-  const transparente = a.ligado && a.transparente;
-  $("barra_opcoes").replaceChildren(...[
-    secao("Fundo transparente",
-      marca("Só os ícones, sem o fundo", transparente, async v => {
-        a.transparente = v;
-        if (v) a.ligado = true;
-        clearTimeout(barraTempo);
-        desenharBarra(await chamar("barra_salvar", a));
-      }),
-      texto("O WinHub carrega um componente próprio dentro do Explorer. Ao fechar o programa, o fundo volta."),
-      B.aviso ? el("div", {classe: "alerta", textContent: B.aviso}) : null),
-    transparente ? null : secao("Efeito",
-      marca("Controlar a barra", a.ligado, v => { a.ligado = v; mudarBarra(); }),
-      faixa("Opacidade com o mouse em cima", a.passar || 0, 0, 100, 1, v => { a.passar = v; mudarBarra(); }),
-      empilhado("Estilo pronto", el("div", {classe: "segmentos"}, ...estilos.map(([nome, p]) => botao(nome, () => {
-        a.ligado = true;
-        Object.assign(a.area, p);
-        Object.assign(a.janela, p);
-        a.passar = nome === "Discreta" ? 100 : 0;
-        mudarBarra();
-        desenharBarra(B);
-      }, a.ligado && Object.keys(p).every(k => a.area[k] === p[k]) ? "ativo" : "")))),
-      empilhado("Área de trabalho e janela iguais", botao("Copiar para a janela", () => { a.janela = copia(a.area); mudarBarra(); desenharBarra(B); }))),
-    transparente ? null : grupo("Na área de trabalho", "area"),
-    transparente ? null : grupo("Com janela maximizada", "janela"),
-    secao("Comportamento do Windows",
-      windows("Ícones", "alinhamento", [["0", "À esquerda"], ["1", "No centro"]]),
-      windows("Pesquisa", "pesquisa", [["0", "Escondida"], ["1", "Só ícone"], ["2", "Caixa"], ["3", "Ícone e texto"]]),
-      windows("Visão de tarefas", "visao_tarefas", simNao),
-      windows("Segundos no relógio", "segundos", simNao),
-      windows("Agrupar janelas", "agrupar", [["0", "Sempre"], ["1", "Quando lotar"], ["2", "Nunca"]]),
-      windows("Em todos os monitores", "todos_monitores", simNao),
-      windows("Esconder sozinha", "ocultar", simNao),
-      windows("Botões nos monitores", "botoes_monitores", [["0", "Em todas as barras"], ["1", "Principal e onde está aberto"], ["2", "Só onde está aberto"]]),
-      windows("Números de avisos", "avisos", simNao),
-      windows("Piscar quando chamar", "piscar", simNao),
-      windows("Canto “mostrar área de trabalho”", "mostrar_area", simNao),
-      windows("“Finalizar tarefa” no botão direito", "finalizar", simNao),
-      windows("Cor de destaque na barra", "cor_destaque", simNao),
-      windows("Tema do Windows", "tema_claro", [["0", "Escuro"], ["1", "Claro"]]),
-      windows("Efeitos de transparência", "transparencia", simNao)),
-    texto("A opacidade vale para a barra inteira, ícones juntos. Encurtar os lados corta o que estiver nas pontas. As opções do Windows continuam valendo com o WinHub fechado.")].filter(Boolean));
+  const a = B.ajustes;
+  $("barra_opcoes").replaceChildren(secao("Fundo transparente",
+    marca("Só os ícones, sem o fundo", a.ligado && a.transparente, async v => {
+      a.transparente = a.ligado = v;
+      desenharBarra(await chamar("barra_salvar", a));
+    }),
+    texto("O WinHub carrega um componente próprio dentro do Explorer. Ao fechar o programa, o fundo volta."),
+    B.aviso ? el("div", {classe: "alerta", textContent: B.aviso}) : null));
   previaDaBarra();
 }
 
@@ -1444,7 +1376,7 @@ function abrirAjustes() {
 let dormindo = false;
 window.dormir = () => {
   dormindo = true;
-  for (const id of ["palco", "ed_moldura", "itens", "lanc_previa", "barra_opcoes", "bib_painel", "previa_area", "previa_janela"]) $(id).replaceChildren();
+  for (const id of ["palco", "ed_moldura", "itens", "lanc_previa", "barra_opcoes", "bib_painel", "previa_area"]) $(id).replaceChildren();
   quadroBusca = null;
   delete $("palco").dataset.assinatura;
   quadros.clear();

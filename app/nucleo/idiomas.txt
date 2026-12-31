@@ -627,3 +627,4 @@ Pronto: o fundo está na tela de bloqueio.¦Done: the background is on the lock 
 Escolha um fundo do WinHub neste monitor primeiro.¦Choose a WinHub background for this monitor first.¦Elige primero un fondo de WinHub en este monitor.
 O Windows não aceitou a imagem na tela de bloqueio.¦Windows did not accept the lock screen image.¦Windows no aceptó la imagen de la pantalla de bloqueo.
 Não consegui fotografar o fundo.¦I could not capture the background.¦No pude capturar el fondo.
+Deixe só os ícones, sem o fundo.¦Keep only the icons, without the background.¦Deja solo los iconos, sin el fondo.

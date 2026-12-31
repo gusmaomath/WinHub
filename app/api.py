@@ -2,14 +2,12 @@
 import copy
 import re
 import shutil
-import time
 from pathlib import Path
 
 import webview
 
 from pesquisa import atalho
 from nucleo import atualizacao
-from area import barra
 from area import biblioteca
 from area import bloqueio
 from nucleo import config
@@ -438,20 +436,13 @@ class Api:
     # ---------- barra de tarefas, busca e fontes ----------
 
     def barra_estado(self):
-        return {"ajustes": self._cfg.dados["barra"], "windows": barra.comportamento(),
-                "aviso": self._barra.aviso if self._barra else ""}
+        return {"ajustes": self._cfg.dados["barra"], "aviso": self._barra.aviso if self._barra else ""}
 
-    def barra_salvar(self, ajustes, ver=None):
+    def barra_salvar(self, ajustes):
         self._cfg.dados["barra"] = limpar_barra(ajustes)
         self._cfg.salvar()
         if self._barra:
-            if ver in ("area", "janela"):
-                self._barra.ver = (ver, time.monotonic() + 8)
             self._barra.aplicar()
-        return self.barra_estado()
-
-    def barra_opcao(self, nome, valor):
-        barra.definir(str(nome), valor)
         return self.barra_estado()
 
     def busca_salvar(self, ajustes):

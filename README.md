@@ -24,7 +24,7 @@ Aplicativos. As atualizações chegam sozinhas (dá para desligar em Ajustes).
 | **Telas** | Prévia dos seus monitores: arraste e redimensione papel de parede e widgets |
 | **Biblioteca** | Vídeos, GIFs e imagens seus, e fundos animados com cores e controles |
 | **Editor** | Filtros, velocidade do vídeo, textos e imagens sobre o fundo |
-| **Barra de tarefas** | Opacidade, cor, cantos, barra flutuante e opções do Windows |
+| **Barra de tarefas** | Fundo transparente: ficam só os ícones |
 | **Lançador** | `Ctrl + Shift + Espaço`: programas, arquivos, contas, web e comandos do Windows |
 | **⚙ Ajustes** (no cabeçalho) | Idioma (português, inglês ou espanhol), claro ou escuro, cor dos botões, início com o Windows e atualização |
 

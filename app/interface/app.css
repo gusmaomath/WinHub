@@ -193,7 +193,6 @@ details[open]>summary::after{transform:rotate(90deg)}
 .mini-barra span{font:12px var(--fonte-mono);color:#f3f1eb}
 /* sem isto um iframe claro dentro do modo escuro ganha fundo branco */
 iframe{color-scheme:normal}
-.mini-janela{position:absolute;inset:14px 14px 50px;border-radius:10px;background:#f3f1eb;color:#2e3246;padding:8px 12px;font-size:12px}
 .alerta{border:1px solid color-mix(in srgb,var(--aviso) 40%,transparent);background:color-mix(in srgb,var(--aviso) 10%,transparent);color:var(--aviso);border-radius:var(--raio-controle);padding:10px 12px;font-size:12.5px;margin-bottom:12px}
 canvas.miniatura{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
