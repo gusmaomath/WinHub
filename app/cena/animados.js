@@ -66,6 +66,11 @@ const Animados = (() => {
       return (p(0, 0) * (1 - s) + p(1, 0) * s) * (1 - q) + (p(0, 1) * (1 - s) + p(1, 1) * s) * q;
     };
     const relevo = new Float32Array(l * a), claridade = new Float32Array(l * a);
+    // para o movimento, o relevo (suave) e o grão (ponto a ponto) vão separados à placa de vídeo
+    const suave = new Uint8Array(l * a * 4), grao = new Uint8Array(l * a * 4);
+    let outra = 54321;
+    const brilho = () => (outra = (outra * 16807) % 2147483647) / 2147483647;
+    const byte = v => v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255);
     const m = Math.max(l, a) / 1920, quantia = textura / 100;
     let semente = 12345;
     const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -81,10 +86,21 @@ const Animados = (() => {
         const luzGeral = .7 + .55 * ruido(x / 900 + 3, y / 700) + x / 8000;
         // o grão tem uns dois pontos de largura, com um chuvisco fino por cima
         const granulo = ruido(px / (1.7 * Math.max(m, .6)), py / (1.7 * Math.max(m, .6))) - .5;
-        let v = crista * .095 * forte - sombra * .06 * forte + (granulo * .2 + (acaso() - .5) * .13) * quantia;
+        const onda = crista * .095 * forte - sombra * .06 * forte, fino = (granulo * .2 + (acaso() - .5) * .13) * quantia;
+        let v = onda + fino;
         const ponto = acaso();
         if (ponto > 1 - (.03 + crista * .13 * forte) * quantia) v += .14 + acaso() ** 3 * .8;  // grãos que pegam a luz
-        if (ponto < .00028 * quantia) v += .5 + acaso() * .7;
+        let raro = 0;
+        if (ponto < .00028 * quantia) v += raro = .5 + acaso() * .7;
+        const n = (py * l + px) * 4;
+        suave[n] = byte(luzGeral / 2);
+        suave[n + 1] = byte(onda * 3 + .5);
+        suave[n + 2] = byte(crista * forte / 2);
+        suave[n + 3] = 255;
+        grao[n] = byte(fino + .5);
+        grao[n + 1] = byte(ponto);
+        grao[n + 2] = byte(brilho() ** 3);
+        grao[n + 3] = byte(raro / 1.2);
         relevo[py * l + px] = v;
         claridade[py * l + px] = luzGeral;
       }
@@ -92,7 +108,7 @@ const Animados = (() => {
     const pedras = [];  // claras e soltas, mais juntas à direita
     for (let i = 0; i < 230 * quantia; i++)
       pedras.push([l * (i % 3 ? acaso() : .72 + acaso() * .28), acaso() * a, (.6 + acaso() ** 3 * 2.2) * Math.max(m, .5), .35 + acaso() * .65]);
-    const pronta = {relevo, claridade, pedras};
+    const pronta = {relevo, claridade, pedras, suave, grao};
     if (FORMAS.size > 3) FORMAS.delete(FORMAS.keys().next().value);
     FORMAS.set(chave, pronta);
     return pronta;
@@ -113,34 +129,112 @@ const Animados = (() => {
       d[n + 3] = 255;
     }
     c.putImageData(imagem, 0, 0);
-    for (const [x, y, raio, alfa] of pedras) {
-      c.fillStyle = rgba(o.grao, alfa);
-      c.beginPath();
-      c.arc(x, y, raio, 0, 6.29);
-      c.fill();
-    }
+    soltar(c, pedras, o.grao);
     if (GRAOS.size > 3) GRAOS.delete(GRAOS.keys().next().value);
     GRAOS.set(chave, tela);
     return tela;
   }
 
+  function soltar(c, pedras, cor) {
+    for (const [x, y, raio, alfa] of pedras) {
+      c.fillStyle = rgba(cor, alfa);
+      c.beginPath();
+      c.arc(x, y, raio, 0, 6.29);
+      c.fill();
+    }
+  }
+
+  // o movimento: cada ponto lê o relevo um pouco deslocado (sem emendas) e o grão no lugar exato (sem borrar).
+  // A conta da cor é a mesma do desenho parado.
+  let placa;  // undefined: ainda não criada; null: sem WebGL
+  function criarPlaca() {
+    const tela = document.createElement("canvas"), gl = tela.getContext && tela.getContext("webgl", {premultipliedAlpha: false, antialias: false, depth: false});
+    if (!gl) return null;
+    const fonte = (tipo, texto) => {
+      const s = gl.createShader(tipo);
+      gl.shaderSource(s, texto);
+      gl.compileShader(s);
+      return s;
+    };
+    const p = gl.createProgram();
+    gl.attachShader(p, fonte(gl.VERTEX_SHADER, "attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }"));
+    gl.attachShader(p, fonte(gl.FRAGMENT_SHADER, `precision highp float;
+uniform sampler2D relevo, graos;
+uniform vec2 tam, amplitude;
+uniform vec3 areia, claro;
+uniform float t, m, q;
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, tam.y - gl_FragCoord.y), p = px / m;
+  vec2 d = vec2(sin(p.y * .021 + t * 1.3 + sin(p.x * .006 - t * .4) * 1.5) + .5 * sin(p.y * .057 - t * 2.1 + p.x * .011),
+                sin(p.x * .009 - t * .9 + p.y * .013) + .5 * sin(p.x * .023 + t * 1.7 - p.y * .017));
+  vec4 r = texture2D(relevo, (px + d * amplitude) / tam), g = texture2D(graos, px / tam);
+  float luz = r.r * 2., v = (r.g - .5) / 3. + g.r - .5;
+  // os grãos que pegam a luz acompanham a crista, acendendo e apagando aos poucos
+  v += smoothstep(-.012, .012, g.g - (1. - (.03 + r.b * 2. * .13) * q)) * (.14 + g.b * .8);
+  v += g.a * 1.2;
+  gl_FragColor = vec4(areia * (luz + min(v, 0.) * 4.) + (claro - areia) * max(v, 0.), 1.);
+}`));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+    gl.useProgram(p);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const u = {};
+    for (const n of ["relevo", "graos", "tam", "amplitude", "areia", "claro", "t", "m", "q"]) u[n] = gl.getUniformLocation(p, n);
+    gl.uniform1i(u.relevo, 0);
+    gl.uniform1i(u.graos, 1);
+    const texturas = new Map();  // uma dupla por tamanho (um monitor de cada jeito)
+    tela.addEventListener("webglcontextlost", () => placa = undefined);
+    return {tela, gl, u, texturas};
+  }
+  function mover(l, a, t, o) {
+    if (placa === undefined) placa = criarPlaca();
+    if (!placa) return null;
+    const {tela, gl, u, texturas} = placa;
+    const chave = [l, a, o.textura].join();
+    let par = texturas.get(chave);
+    if (!par) {
+      const {suave, grao} = forma(l, a, o.textura);
+      if (texturas.size > 2) {
+        const velha = texturas.keys().next().value;
+        texturas.get(velha).forEach(x => gl.deleteTexture(x));
+        texturas.delete(velha);
+      }
+      par = [[suave, gl.LINEAR], [grao, gl.NEAREST]].map(([dados, filtro]) => {
+        const x = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, x);
+        for (const [nome, v] of [[gl.TEXTURE_MIN_FILTER, filtro], [gl.TEXTURE_MAG_FILTER, filtro],
+                                 [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, nome, v);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, l, a, 0, gl.RGBA, gl.UNSIGNED_BYTE, dados);
+        return x;
+      });
+      texturas.set(chave, par);
+    }
+    if (tela.width !== l || tela.height !== a) { tela.width = l; tela.height = a; }
+    gl.viewport(0, 0, l, a);
+    par.forEach((x, n) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, x); });
+    const m = Math.max(l, a) / 1920, forca = o.movimento / 100;
+    gl.uniform2f(u.tam, l, a);
+    gl.uniform2f(u.amplitude, 12 * m * forca, 9 * m * forca);
+    gl.uniform3fv(u.areia, hex(o.fundo).map(v => v / 255));
+    gl.uniform3fv(u.claro, hex(o.grao).map(v => v / 255));
+    gl.uniform1f(u.t, t % (20 * Math.PI));  // todas as ondas fecham juntas: sem salto na volta
+    gl.uniform1f(u.m, m);
+    gl.uniform1f(u.q, o.textura / 100);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return tela;
+  }
+
   const TEMAS = {
-    // a textura fica pronta; o movimento é ela deslizando em faixas, como vista através de água
     molhada(c, l, a, t, o) {
       if (!l || !a) return;
-      const tex = graos(l, a, o), m = Math.max(l, a) / 1920, forca = o.movimento / 100;
-      if (!forca) return c.drawImage(tex, 0, 0);
-      const h = Math.max(2, Math.round(3 * m)), ax = 9 * m * forca, ay = 5 * m * forca;
-      // cada faixa é copiada ponto a ponto (deslocamento inteiro, sem esticar): o grão continua nítido
-      for (let y = 0; y < a; y += h) {
-        const p = y / m;
-        const dx = Math.round(ax * (Math.sin(p * .021 + t * 1.3) + .5 * Math.sin(p * .057 - t * 2.1)));
-        const dy = ay * (Math.sin(p * .013 - t * .9) + .5 * Math.sin(p * .041 + t * 1.7));
-        const origem = Math.round(Math.min(a - h, Math.max(0, y + dy)));
-        c.drawImage(tex, 0, origem, l, h, dx, y, l, h);
-        if (dx > 0) c.drawImage(tex, l - dx, origem, dx, h, 0, y, dx, h);  // completa a beirada com o outro lado
-        else if (dx < 0) c.drawImage(tex, 0, origem, -dx, h, l + dx, y, -dx, h);
-      }
+      // miniaturas, areia parada e máquina sem WebGL: o desenho pronto
+      const viva = o.movimento && o.velocidade && Math.max(l, a) >= 700 && mover(l, a, t, o);
+      if (!viva) return c.drawImage(graos(l, a, o), 0, 0);
+      c.drawImage(viva, 0, 0);
+      soltar(c, forma(l, a, o.textura).pedras, o.grao);
     },
     areia(c, l, a, t, o) {
       c.fillStyle = degrade(c, 0, 0, 0, a, [[0, o.ceu], [1, o.fundo]]);
@@ -371,7 +465,7 @@ const Animados = (() => {
   }
 
   // um quadro só, para miniaturas
-  const desenhar = (tema, tela, opcoes) => TEMAS[tema] && TEMAS[tema](tela.getContext("2d"), tela.width, tela.height, 20, completas(tema, opcoes));
+  const desenhar = (tema, tela, opcoes, t = 20) => TEMAS[tema] && TEMAS[tema](tela.getContext("2d"), tela.width, tela.height, t, completas(tema, opcoes));
 
   return {criar, desenhar, temas: Object.keys(TEMAS), opcoes: tema => OPCOES[tema] || [], completas};
 })();
