@@ -526,21 +526,25 @@ async function montarAreiaComChuva() {
       novaPorCima("chuva", {opacidade: 30, quantidade: 30, angulo: 6})];
   });
 }
-function secaoDeEfeitos(t) {
-  const lista = t.efeitos || [];
-  const mudar = (funcao, redesenhar = true) => mudarTela(tela => { tela.efeitos = tela.efeitos || []; funcao(tela.efeitos); }, redesenhar);
-  const blocos = lista.map((c, n) => {
+// os ajustes de cada camada abrem e fecham sozinhos, sem mexer nas outras
+function gaveta(chave, ...partes) {
+  const d = el("details", {open: abertas.has(chave)}, el("summary", {textContent: "Ajustar"}), ...partes);
+  d.ontoggle = () => d.open ? abertas.add(chave) : abertas.delete(chave);
+  return d;
+}
+function blocosDeEfeito(lista, mudar) {
+  return lista.map((c, n) => {
     const ajuste = (rotulo, chave, min, max) => faixa(rotulo, c[chave] ?? NA_IMAGEM[c.tipo]?.padrao?.[chave], min, max, 1, v => mudar(l => l[n][chave] = v, false));
     const liga = el("input", {type: "checkbox", checked: c.ligado});
     liga.onchange = () => mudar(l => l[n].ligado = liga.checked);
     const mover = d => mudar(l => l.splice(n + d, 0, ...l.splice(n, 1)));
-    const bloco = el("div", {classe: "parte"}, el("div", {classe: "parte-topo"}, liga, el("b", {textContent: nomeDoEfeito(c.tipo)}),
+    const bloco = el("div", {classe: "parte"}, el("div", {classe: "parte-topo"}, liga, el("b", {textContent: nomeNaLista(lista, c)}),
       el("button", {textContent: "↑", disabled: !n, onclick: () => mover(-1)}),
       el("button", {textContent: "↓", disabled: n === lista.length - 1, onclick: () => mover(1)}),
       el("button", {textContent: "⧉", title: tr("Duplicar"), disabled: lista.length >= 20, onclick: () => mudar(l => l.splice(n + 1, 0, copiaDaCamada(l[n])))}),
       el("button", {textContent: "✕", onclick: () => mudar(l => l.splice(n, 1))})));
     const d = NA_IMAGEM[c.tipo];
-    if (c.ligado && d) bloco.append(secao("Ajustar: " + d.nome,
+    if (c.ligado && d) bloco.append(gaveta(c.id,
       ajuste(d.forca || "Força", "forca", 0, 100), d.usaCor ? seletorDeCor("Cor", c.cor, v => mudar(l => l[n].cor = v, false)) : null,
       ...d.controles.map(([chave, rotulo, min, max]) => ajuste(rotulo, chave, min, max)),
       ...(d.semArea ? [] : [
@@ -549,24 +553,40 @@ function secaoDeEfeitos(t) {
         c.area === "base" || c.area === "topo" ? ajuste("Começa em", "ay", 0, 100) : null,
         ...(c.area === "circulo" ? [R, X, Y].filter(x => !d.controles.includes(x)).map(([k, t, min, max]) => ajuste(t, k, min, max)) : []),
         c.area !== "tudo" ? ajuste("Borda suave", "suave", 0, 100) : null])));
-    else if (c.ligado) bloco.append(secao("Ajustar: " + EFEITOS[c.tipo][0],
+    else if (c.ligado) bloco.append(gaveta(c.id,
       marca("Na frente dos widgets", c.frente, v => mudar(l => l[n].frente = v)),
       seletorDeCor("Cor", c.cor, v => mudar(l => l[n].cor = v, false)),
       ajuste("Opacidade", "opacidade", 0, 100), ajuste("Quantidade", "quantidade", 1, 100),
       ajuste("Velocidade", "velocidade", 10, 300), ajuste("Tamanho", "tamanho", 20, 300), ajuste("Inclinação", "angulo", -45, 45)));
     return bloco;
   });
-  const semImagem = lista.some(c => NA_IMAGEM[c.tipo]) && !["imagem", "video", "animado"].includes(item(t.fundo)?.tipo) || /\.gif($|\?)/i.test(item(t.fundo)?.url || "");
-  return [el("h3", {textContent: "Camadas de efeito"}), ...blocos,
-    semImagem ? texto("Para mexer na imagem, escolha um fundo da biblioteca: no papel de parede do Windows, em GIFs e em fundos de página estes efeitos não aparecem.") : null,
-    ...[["Mexer na imagem", Object.entries(NA_IMAGEM).map(([v, d]) => [v, d.nome]), novaNaImagem],
-      ["Por cima", Object.entries(EFEITOS).map(([v, [n]]) => [v, n]), novaPorCima]].map(([rotulo, opcoes, nova]) =>
-      escolha(rotulo, [["", "Escolha…"], ...opcoes], "", v => {
-        if (!v) return;
-        if (lista.length >= 20) return avisar("Cabem até 20 camadas.");
-        abertas.add("Ajustar: " + nomeDoEfeito(v));
-        mudar(l => l.push(v === "iluminacao" ? novaLuz(l.filter(c => c.tipo === v)) : nova(v)));
-      })),
+}
+// com mais de uma camada do mesmo tipo, elas são numeradas
+function nomeNaLista(lista, c) {
+  const iguais = lista.filter(x => x.tipo === c.tipo);
+  return tr(nomeDoEfeito(c.tipo)) + (iguais.length > 1 ? " " + (iguais.indexOf(c) + 1) : "");
+}
+const mexeNaImagem = i => ["imagem", "video", "animado"].includes(i?.tipo) && !/\.gif($|\?)/i.test(i.url || "");
+function escolherEfeito(lista, mudar, aoEntrar = () => {}) {
+  return [["Mexer na imagem", Object.entries(NA_IMAGEM).map(([v, d]) => [v, d.nome]), novaNaImagem],
+    ["Por cima", Object.entries(EFEITOS).map(([v, [n]]) => [v, n]), novaPorCima]].map(([rotulo, opcoes, nova]) =>
+    escolha(rotulo, [["", "Escolha…"], ...opcoes], "", v => {
+      if (!v) return;
+      if (lista.length >= 20) return avisar("Cabem até 20 camadas.");
+      const camada = v === "iluminacao" ? novaLuz(lista.filter(c => c.tipo === v)) : nova(v);
+      aoEntrar(camada);
+      lista.forEach(c => abertas.delete(c.id));  // só a nova fica aberta
+      abertas.add(camada.id);
+      mudar(l => l.push(camada));
+    }));
+}
+const SEM_IMAGEM = "Para mexer na imagem, escolha um fundo da biblioteca: no papel de parede do Windows, em GIFs e em fundos de página estes efeitos não aparecem.";
+function secaoDeEfeitos(t) {
+  const lista = t.efeitos || [];
+  const mudar = (funcao, redesenhar = true) => mudarTela(tela => { tela.efeitos = tela.efeitos || []; funcao(tela.efeitos); }, redesenhar);
+  return [el("h3", {textContent: "Camadas de efeito"}), ...blocosDeEfeito(lista, mudar),
+    lista.some(c => NA_IMAGEM[c.tipo]) && !mexeNaImagem(item(t.fundo)) ? texto(SEM_IMAGEM) : null,
+    ...escolherEfeito(lista, mudar),
     el("div", {classe: "botoes"}, botao("Montar: areia escura com chuva", montarAreiaComChuva))];
 }
 
@@ -726,7 +746,7 @@ async function mensagem(ev) {
   if (d.tipo === "luz") {
     const luz = (t.efeitos || []).find(x => x.id === d.id);
     if (!luz) {  // é uma luz do próprio fundo: a posição é guardada nele
-      const i = item(t.fundo), minha = i?.ajustes.luzes?.find(x => x.id === d.id);
+      const i = item(t.fundo), minha = i && efeitosDoItem(i).find(x => x.id === d.id);
       if (!minha) return;
       Object.assign(minha, {ax: d.ax, ay: d.ay});
       await chamar("salvar_item", i.id, i.nome, i.ajustes, i.camadas);
@@ -889,32 +909,33 @@ function desenharEditor() {
   previaEditor();
 }
 
-// luzes do próprio fundo, feitas no Editor
-function luzesDoEditor(i) {
-  const a = i.ajustes, d = NA_IMAGEM.iluminacao, luzes = a.luzes || [];
-  const salvar = () => { previaEditor(); guardarItem(); };
-  const blocos = luzes.map((c, n) => {
-    const ajuste = (rotulo, chave, min, max) => faixa(rotulo, c[chave] ?? d.padrao[chave], min, max, 1, v => { c[chave] = v; salvar(); });
-    return el("div", {classe: "parte"},
-      el("div", {classe: "parte-topo"}, el("b", {textContent: "Ponto de luz " + (n + 1)}),
-        el("button", {textContent: "⧉", title: tr("Duplicar"), disabled: luzes.length >= 8, onclick: () => { a.luzes = [...luzes, copiaDaCamada(c)]; painelEditor(); salvar(); }}),
-        el("button", {textContent: "✕", onclick: () => { a.luzes = luzes.filter(x => x !== c); painelEditor(); salvar(); }})),
-      seletorDeCor("Cor", c.cor, v => { c.cor = v; salvar(); }), ajuste(d.forca, "forca", 0, 100),
-      ...d.controles.map(([chave, rotulo, min, max]) => ajuste(rotulo, chave, min, max)));
-  });
-  const onde = ["imagem", "video", "animado"].includes(i.tipo) && !/\.gif($|\?)/i.test(i.url || "");
-  return [el("h3", {textContent: "Luz"}), ...blocos,
-    onde ? texto("Arraste o círculo na prévia para mudar a luz de lugar.")
-      : texto("Para mexer na imagem, escolha um fundo da biblioteca: no papel de parede do Windows, em GIFs e em fundos de página estes efeitos não aparecem."),
-    onde ? el("div", {classe: "botoes"}, botao("＋ Ponto de luz", () => {
-      if (luzes.length >= 8) return avisar("Cabem até 8 luzes.");
-      // quem tingia a tela inteira ganha a mesma cor numa luz localizada
-      const cor = a.tomForca ? a.tom : null;
-      if (cor) a.tomForca = 0;
-      a.luzes = [...luzes, novaLuz(luzes, cor ? {cor} : {})];
-      painelEditor();
-      salvar();
-    })) : null].filter(Boolean);
+// efeitos do próprio fundo, feitos no Editor ("luzes" é o nome usado na versão anterior)
+const efeitosDoItem = i => i.ajustes.efeitos || i.ajustes.luzes || [];
+function efeitosDoEditor(i) {
+  const a = i.ajustes, lista = efeitosDoItem(i);
+  const mudar = (funcao, redesenhar = true) => {
+    const nova = [...efeitosDoItem(i)];
+    funcao(nova);
+    a.efeitos = nova;
+    delete a.luzes;
+    previaEditor();
+    guardarItem();
+    if (redesenhar) painelEditor();
+  };
+  // quem tingia a tela inteira ganha a mesma cor na primeira luz localizada
+  const herdarCor = c => { if (c.tipo === "iluminacao" && a.tomForca) { c.cor = a.tom; a.tomForca = 0; } };
+  return [el("h3", {textContent: "Efeitos"}), ...blocosDeEfeito(lista, mudar),
+    lista.some(c => c.tipo === "iluminacao") ? texto("Arraste o círculo na prévia para mudar a luz de lugar.") : null,
+    mexeNaImagem(i) ? null : texto(SEM_IMAGEM),
+    ...escolherEfeito(lista, mudar, herdarCor),
+    el("div", {classe: "botoes"}, botao("＋ Ponto de luz", () => {
+      if (lista.length >= 20) return avisar("Cabem até 20 camadas.");
+      const luz = novaLuz(lista.filter(c => c.tipo === "iluminacao"));
+      herdarCor(luz);
+      lista.forEach(c => abertas.delete(c.id));
+      abertas.add(luz.id);
+      mudar(l => l.push(luz));
+    }))].filter(Boolean);
 }
 function painelEditor() {
   const i = item(editando), a = i.ajustes, camada = i.camadas.find(c => c.id === edMarcado);
@@ -950,12 +971,12 @@ function painelEditor() {
     faixa("Contraste", a.contraste ?? 100, 50, 150, 1, v => ajuste("contraste", v)),
     faixa("Saturação", a.saturacao ?? 100, 0, 200, 1, v => ajuste("saturacao", v)),
     faixa("Desfoque", a.desfoque ?? 0, 0, 40, 1, v => ajuste("desfoque", v)),
-    ...luzesDoEditor(i),
+    ...efeitosDoEditor(i),
     el("h3", {textContent: "Tingir a tela toda"}),
     campo("Cor por cima", tom),
     faixa("Força da cor", a.tomForca ?? 0, 0, 80, 1, v => ajuste("tomForca", v)),
     i.tipo === "video" ? faixa("Velocidade", a.velocidade ?? 100, 25, 200, 5, v => ajuste("velocidade", v)) : null,
-    el("div", {classe: "botoes"}, botao("Zerar filtros", () => { i.ajustes = Object.fromEntries(["opcoes", "luzes"].filter(k => i.ajustes[k]).map(k => [k, i.ajustes[k]])); painelEditor(); previaEditor(); guardarItem(); })),
+    el("div", {classe: "botoes"}, botao("Zerar filtros", () => { i.ajustes = Object.fromEntries(["opcoes", "efeitos", "luzes"].filter(k => i.ajustes[k]).map(k => [k, i.ajustes[k]])); painelEditor(); previaEditor(); guardarItem(); })),
     el("h3", {textContent: "Camadas"}),
     el("div", {classe: "botoes"}, botao("＋ Texto", () => novaCamada("texto")), botao("＋ Imagem", () => novaCamada("imagem"))),
     el("div", {classe: "lista"}, ...i.camadas.map(c => botao(NOMES[c.tipo] + (c.texto ? ": " + c.texto.slice(0, 20) : ""),
@@ -968,7 +989,7 @@ function mensagemEditor(d) {
   if (!i) return;
   if (d.tipo === "selecionar") { edMarcado = d.id; painelEditor(); previaEditor(); }
   if (d.tipo === "luz") {
-    const luz = i.ajustes.luzes?.find(x => x.id === d.id);
+    const luz = efeitosDoItem(i).find(x => x.id === d.id);
     if (!luz) return;
     Object.assign(luz, {ax: d.ax, ay: d.ay});
     guardarItem();

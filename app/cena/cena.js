@@ -192,11 +192,14 @@ function atualizarVivos() {
   }
 }
 
-// as luzes do próprio fundo (feitas no Editor) valem junto com as camadas do monitor
-const luzesDoFundo = () => (cena.fundo && cena.fundo.ajustes && cena.fundo.ajustes.luzes) || [];
-const todasAsLuzes = () => [...luzesDoFundo(), ...(cena.efeitos || [])].filter(e => e.tipo === "iluminacao" && e.ligado);
+// os efeitos do próprio fundo (feitos no Editor) somam com as camadas do monitor
+function todosOsEfeitos() {
+  const a = (cena.fundo && cena.fundo.ajustes) || {};
+  return [...(a.efeitos || a.luzes || []), ...(cena.efeitos || [])];
+}
+const todasAsLuzes = () => todosOsEfeitos().filter(e => e.tipo === "iluminacao" && e.ligado);
 function desenharImagem() {
-  Imagem.definir($("fundo"), [...luzesDoFundo(), ...(cena.efeitos || [])], () => pausado);
+  Imagem.definir($("fundo"), todosOsEfeitos(), () => pausado);
 }
 
 // onde a imagem do fundo cai na tela (encaixe, enquadramento e zoom): a posição da luz é medida nela
@@ -241,7 +244,7 @@ function aplicar(nova) {
   }
   if (!arrastando) desenharElementos();
   for (const [id, frente] of [["efeitos_atras", false], ["efeitos_frente", true]])
-    Efeitos.definir($(id), (cena.efeitos || []).filter(e => !!e.frente === frente), () => pausado);
+    Efeitos.definir($(id), todosOsEfeitos().filter(e => !!e.frente === frente), () => pausado);
   desenharImagem();
   if (editando) desenharLuzes();
   buscar();

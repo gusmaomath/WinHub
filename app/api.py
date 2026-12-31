@@ -326,9 +326,11 @@ class Api:
             limpos["tom"] = str(ajustes["tom"])[:9]
         if item["ajustes"].get("opcoes"):
             limpos["opcoes"] = item["ajustes"]["opcoes"]
-        luzes = [limpar_efeito(e) for e in ajustes.get("luzes") or [] if e.get("tipo") == "iluminacao"]
-        if luzes:
-            limpos["luzes"] = luzes[:8]
+        efeitos = ajustes.get("efeitos")
+        if efeitos is None:
+            efeitos = ajustes.get("luzes")  # nome usado na versão anterior
+        if efeitos:
+            limpos["efeitos"] = [limpar_efeito(e) for e in efeitos[:20]]
         ids = [limpar_elemento(e) for e in camadas[:20] if e.get("tipo") in ("texto", "imagem")]
         item.update(nome=str(nome)[:80] or item["nome"], ajustes=limpos, camadas=ids)
         self._aplicar()
