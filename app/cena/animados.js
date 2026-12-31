@@ -131,12 +131,15 @@ const Animados = (() => {
       const tex = graos(l, a, o), m = Math.max(l, a) / 1920, forca = o.movimento / 100;
       if (!forca) return c.drawImage(tex, 0, 0);
       const h = Math.max(2, Math.round(3 * m)), ax = 9 * m * forca, ay = 5 * m * forca;
+      // cada faixa é copiada ponto a ponto (deslocamento inteiro, sem esticar): o grão continua nítido
       for (let y = 0; y < a; y += h) {
         const p = y / m;
-        const dx = ax * (Math.sin(p * .021 + t * 1.3) + .5 * Math.sin(p * .057 - t * 2.1));
+        const dx = Math.round(ax * (Math.sin(p * .021 + t * 1.3) + .5 * Math.sin(p * .057 - t * 2.1)));
         const dy = ay * (Math.sin(p * .013 - t * .9) + .5 * Math.sin(p * .041 + t * 1.7));
-        const origem = Math.min(a - h, Math.max(0, y + dy));
-        c.drawImage(tex, 0, origem, l, h, dx - ax * 1.5, y, l + ax * 3, h);  // mais larga que a tela: sem beirada vazia
+        const origem = Math.round(Math.min(a - h, Math.max(0, y + dy)));
+        c.drawImage(tex, 0, origem, l, h, dx, y, l, h);
+        if (dx > 0) c.drawImage(tex, l - dx, origem, dx, h, 0, y, dx, h);  // completa a beirada com o outro lado
+        else if (dx < 0) c.drawImage(tex, 0, origem, -dx, h, l + dx, y, -dx, h);
       }
     },
     areia(c, l, a, t, o) {
@@ -349,7 +352,7 @@ const Animados = (() => {
       if (ultimo && !tela.isConnected) return;  // saiu da cena: o laço termina
       requestAnimationFrame(quadro);
       if (ultimo && agora - ultimo < 40) return;  // ~25 quadros por segundo bastam
-      const l = tela.clientWidth, a = tela.clientHeight;
+      const l = Math.round(tela.clientWidth * devicePixelRatio), a = Math.round(tela.clientHeight * devicePixelRatio);
       if (!l || !a) return;
       const mudou = tela.width !== l || tela.height !== a;
       const o = completas(tema, tela.opcoes), parado = parada(tema, o);

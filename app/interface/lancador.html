@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <title>WinHub lançador</title>
 <style>
-  :root{--margem:24px;--raio:22px;--destaque:#00a799;--texto:#fff;--tinta:rgba(7,9,26,.55);--letra:20px}
+  :root{--margem:0px;--raio:22px;--destaque:#00a799;--texto:#fff;--tinta:rgba(7,9,26,.55);--letra:20px}
   html,body{margin:0;height:100%;overflow:hidden;background:#070a1c;color:var(--texto);font:14px "Segoe UI",sans-serif;user-select:none}
   #atras{position:absolute;inset:0;background-size:100% 100%}
-  #painel{position:absolute;inset:var(--margem);border-radius:var(--raio);overflow:hidden;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+  #painel{position:absolute;inset:var(--margem);border-radius:var(--raio);overflow:hidden}
+  /* contornos desenhados por cima do conteúdo: fora do painel não existe janela */
+  #painel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
   #lente{position:absolute;inset:0;border-radius:inherit;background-repeat:no-repeat}
   #cor{position:absolute;inset:0;border-radius:inherit;background:var(--tinta)}
   #brilho{position:absolute;inset:0;border-radius:inherit;pointer-events:none;display:none;
@@ -22,16 +24,12 @@
   .previa #atras{display:none}
   .vidro #brilho{display:block}
   .t-gradiente #cor{background:linear-gradient(135deg,var(--cor1),var(--cor2));opacity:var(--forca)}
-  .transparente #painel{box-shadow:none}
   .transparente #brilho{display:none}
   .fundo-fraco #conteudo{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.8)}
-  .t-contorno #painel{box-shadow:0 0 0 1.5px var(--destaque),0 10px 34px rgba(0,0,0,.45)}
-  .t-neon #painel{box-shadow:0 0 0 1.5px var(--destaque),0 0 22px var(--destaque)}
   .t-linha{--raio:0px}
-  .t-linha #painel{box-shadow:inset 0 0 0 transparent,-4px 0 0 var(--destaque),0 10px 34px rgba(0,0,0,.45)}
-  .t-nenhum #painel{box-shadow:none}
-  .t-linha.transparente #painel{box-shadow:-4px 0 0 var(--destaque)}
-  .t-contorno.transparente #painel{box-shadow:0 0 0 1.5px var(--destaque)}
+  .t-contorno #painel::after{box-shadow:inset 0 0 0 1.5px var(--destaque)}
+  .t-neon #painel::after{box-shadow:inset 0 0 0 1.5px var(--destaque),inset 0 0 18px var(--destaque)}
+  .t-linha #painel::after{box-shadow:inset 4px 0 0 var(--destaque)}
   #conteudo{position:relative;height:100%;display:flex;flex-direction:column}
   input{border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:var(--letra);height:64px;flex:none;padding:0 22px;border-bottom:1px solid rgba(127,127,140,.35);user-select:text}
   input::placeholder{color:inherit;opacity:.55}

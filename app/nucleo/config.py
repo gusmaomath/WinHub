@@ -19,7 +19,7 @@ _ESTADO = {"opacidade": 100, "cor": "#000000", "forca": 0, "raio": 0, "margem_x"
 BARRA = {"ligado": False, "transparente": False, "passar": 0, "area": dict(_ESTADO), "janela": dict(_ESTADO)}
 BUSCA = {"tema": "vidro", "transparente": False, "cor2": "#ff5b35", "cor": "#070a1c", "opacidade": 55, "texto_cor": "#ffffff", "destaque": "#00a799",
          "raio": 22, "desfoque": 14, "refracao": 40, "fonte": "Segoe UI", "letra": 20, "largura": 640,
-         "resultados": 7, "posicao": "alto", "icones": True, "dica": "Programa, arquivo, conta ou busca"}
+         "resultados": 7, "monitor": "", "pos_x": 50, "pos_y": 25, "icones": True, "dica": "Programa, arquivo, conta ou busca"}
 
 
 def _estilo(cor, opacidade, texto="#ffffff", transparente=False):
@@ -44,7 +44,7 @@ INCLUIDOS.insert(0, {"id": "inc_transparente", "nome": "Só os widgets", "tipo":
 
 
 def padrao():
-    return {"esquema": ESQUEMA, "idioma": "auto", "biblioteca": [], "telas": {}, "pausar": True, "atalho": "ctrl+shift+space",
+    return {"esquema": ESQUEMA, "idioma": "auto", "biblioteca": [], "grupos": [], "grupo_de": {}, "telas": {}, "pausar": True, "atalho": "ctrl+shift+space",
             "autoatualizar": True, "travar_widgets": False, "cidade": None, "tema": "sistema", "cor_destaque": "",
             "ignorar_tela_cheia": False,
             "midia": {"ligado": False, "monitor": "", "x": None, "y": None},
@@ -112,6 +112,9 @@ class Config:
                 if tela.get("fundo") == "inc_we":  # nome antigo do fundo "Só os widgets"
                     tela["fundo"] = "inc_transparente"
             self.dados.pop("we", None)
+            # até a 2.0.12 a busca só escolhia a altura, entre três
+            if busca and "pos_y" not in busca:
+                busca["pos_y"] = {"alto": 25, "centro": 50, "baixo": 80}.get(busca.pop("posicao", ""), 25)
             # antes da 2.0.5 só o vidro usava a cor e a opacidade salvas
             if busca.get("tema") and "transparente" not in busca:
                 tema = busca["tema"]

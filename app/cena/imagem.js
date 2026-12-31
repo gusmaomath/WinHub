@@ -217,7 +217,7 @@ float mascara(vec2 p) {
     if (!f) { tela.style.display = "none"; return; }
     // tantos pontos quantos aparecem na tela (encaixe e zoom), sem passar do original
     const zoom = +(/scale\(([\d.]+)\)/.exec(f.m.style.transform)?.[1] || 1);
-    const cheio = Math.max((f.m.clientWidth || f.l) / f.l, (f.m.clientHeight || f.a) / f.a) * zoom;
+    const cheio = Math.max((f.m.clientWidth || f.l) / f.l, (f.m.clientHeight || f.a) / f.a) * zoom * devicePixelRatio;
     const reduz = Math.min(1, cheio, 3840 / Math.max(f.l, f.a)), l = Math.max(1, Math.round(f.l * reduz)), a = Math.max(1, Math.round(f.a * reduz));
     preparar(l, a);
     // mesmo encaixe, enquadramento e filtros do fundo original

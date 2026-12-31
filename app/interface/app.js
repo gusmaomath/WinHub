@@ -801,7 +801,38 @@ async function usar(id, destino) {
 
 const TIPOS_DA_BIBLIOTECA = [["", "Todos"], ["video", "Vídeos"], ["imagem", "Imagens e GIFs"], ["web", "Páginas web"], ["animado", "Animados"]];
 const DESCRICAO = {video: "vídeo", imagem: "imagem", web: "página web", animado: "animado · vem com o WinHub", aovivo: "o que já está na área de trabalho continua aparecendo"};
-let filtroBib = "", escolhido = null;
+let filtroBib = "", filtroGrupo = "", escolhido = null;
+abertas.add("Bibliotecas");
+// nomes dados pela pessoa levam uma marca para não serem traduzidos
+const proprio = nome => nome + "\u200b";
+async function mudarBibliotecas(...pedido) {
+  S = await chamar(...pedido);
+  desenharCatalogo();
+  desenharBiblioteca();
+}
+function secaoDeBibliotecas(linha) {
+  if (!S.grupos.includes(filtroGrupo)) filtroGrupo = "";
+  const nova = el("input", {type: "text", placeholder: "Nova biblioteca", maxLength: 40});
+  nova.onkeydown = async e => {
+    if (e.key !== "Enter" || !nova.value.trim()) return;
+    filtroGrupo = nova.value.trim();
+    await mudarBibliotecas("grupo_criar", filtroGrupo);
+  };
+  const partes = [linha("•", "Todas", () => { filtroGrupo = ""; desenharCatalogo(); desenharBiblioteca(); }, filtroGrupo ? "" : "ativa"),
+    ...S.grupos.map(g => linha("▸", proprio(g), () => { filtroGrupo = g; desenharCatalogo(); desenharBiblioteca(); }, filtroGrupo === g ? "ativa" : "")),
+    nova];
+  if (filtroGrupo) {
+    const nome = el("input", {type: "text", value: filtroGrupo, maxLength: 40, title: tr("Renomear")});
+    nome.onchange = async () => {
+      const antigo = filtroGrupo, novo = nome.value.trim();
+      if (!novo || novo === antigo) return;
+      filtroGrupo = novo;
+      await mudarBibliotecas("grupo_mudar", antigo, novo);
+    };
+    partes.push(campo("Renomear", nome), botao("Desfazer biblioteca", () => mudarBibliotecas("grupo_mudar", filtroGrupo, ""), "perigo"));
+  }
+  return partes;
+}
 function desenharCatalogo() {
   const aba = document.querySelector(".aba.ativa").id, alvo = $("catalogo");
   const lista = (titulo, botoes) => secao(titulo, el("div", {classe: "catalogo-lista"}, ...botoes));
@@ -809,12 +840,12 @@ function desenharCatalogo() {
   if (aba === "telas") alvo.replaceChildren(lista("Widgets", ["relogio", "clima", "sistema", "mercado", "midia", "texto", "imagem"]
     .map(tipo => linha(ICONES[tipo], NOMES[tipo], () => adicionar(tipo)))));
   else if (aba === "biblioteca") alvo.replaceChildren(lista("Tipo", TIPOS_DA_BIBLIOTECA.filter(([t]) => t !== "web" || S.biblioteca.some(i => i.tipo === "web")).map(([v, t]) =>
-    linha("•", t, () => { filtroBib = v; desenharCatalogo(); desenharBiblioteca(); }, filtroBib === v ? "ativa" : ""))));
+    linha("•", t, () => { filtroBib = v; desenharCatalogo(); desenharBiblioteca(); }, filtroBib === v ? "ativa" : ""))), lista("Bibliotecas", secaoDeBibliotecas(linha)));
   else alvo.replaceChildren();
 }
 function desenharBiblioteca() {
   const q = $("busca").value.trim().toLowerCase();
-  const lista = S.biblioteca.filter(i => (!filtroBib || i.tipo === filtroBib) && i.nome.toLowerCase().includes(q));
+  const lista = S.biblioteca.filter(i => (!filtroBib || i.tipo === filtroBib) && (!filtroGrupo || i.grupo === filtroGrupo) && i.nome.toLowerCase().includes(q));
   $("itens").replaceChildren(...(lista.length ? lista.map(i => el("div", {classe: "item" + (i.id === escolhido ? " sel" : ""),
     onclick: () => { escolhido = i.id; desenharBiblioteca(); }},
     miniatura(i.tipo, i.tipo === "web" ? "" : i.url, i),
@@ -829,6 +860,13 @@ function painelBiblioteca() {
     el("h3", {textContent: "Usar em"}),
     el("div", {classe: "botoes"}, ...S.monitores.map((m, n) => botao("Tela " + (n + 1), () => usar(i.id, m.id))),
       S.monitores.length > 1 ? botao("Todas", () => usar(i.id)) : null),
+    i.incluido ? null : (() => {
+      const nome = el("input", {type: "text", value: i.nome, maxLength: 80});
+      nome.onchange = () => nome.value.trim() && mudarBibliotecas("renomear", i.id, nome.value);
+      return campo("Nome", nome);
+    })(),
+    S.grupos.length ? escolha("Biblioteca", [["", "Nenhuma"], ...S.grupos.map(g => [g, proprio(g)])], i.grupo, v => mudarBibliotecas("item_grupo", i.id, v))
+      : texto("Para agrupar, crie uma biblioteca na lateral."),
     i.tipo === "aovivo" ? null : el("div", {classe: "botoes"}, ...(i.incluido ? [botao("Copiar para editar", async () => {
         const r = await chamar("duplicar", i.id);
         S = r.estado;
@@ -836,6 +874,12 @@ function painelBiblioteca() {
         desenharTudo();
         abrirAba("editor");
       })] : [botao("Editar", () => { editando = i.id; abrirAba("editor"); }),
+      botao("Duplicar", async () => {
+        const r = await chamar("duplicar", i.id);
+        S = r.estado;
+        escolhido = r.id;
+        desenharTudo();
+      }),
       botao("Excluir", async () => {
         if (!await perguntar("Excluir da biblioteca?", `"${i.nome}" será apagado.`, "Excluir", true)) return;
         S = await chamar("excluir", i.id);
@@ -864,6 +908,7 @@ function opcoesDoFundo(i, redesenhar) {
 }
 
 async function importados(novos, recusados) {
+  filtroGrupo = "";  // o que acabou de entrar não está em nenhuma biblioteca
   S = await chamar("estado");
   desenharTudo();
   if (novos || recusados) avisar(`${novos} importado(s)` + (recusados ? `, ${recusados} em formato não aceito` : ""));
@@ -1032,7 +1077,7 @@ function fundoDaPrevia() {
 function enviarBusca() {
   if (!quadroBusca || !quadroBusca.pronto) return;
   const b = S.busca, palco = $("lanc_previa");
-  const largura = b.largura + 48, altura = 48 + 72 + b.resultados * 48 + 14;
+  const largura = b.largura, altura = 72 + b.resultados * 48 + 14;  // o mesmo tamanho da janela
   const k = Math.min(1, (palco.clientWidth - 24) / largura, (palco.clientHeight - 24) / altura);
   Object.assign(quadroBusca.iframe.style, {width: largura + "px", height: altura + "px", transform: `scale(${k})`,
     left: (palco.clientWidth - largura * k) / 2 + "px", top: (palco.clientHeight - altura * k) / 2 + "px"});
@@ -1082,7 +1127,9 @@ function desenharBusca() {
     faixa("Letra da busca", b.letra, 14, 32, 1, v => mudarBusca("letra", v)),
     faixa("Largura", b.largura, 420, 1100, 10, v => mudarBusca("largura", v)),
     faixa("Resultados", b.resultados, 3, 10, 1, v => mudarBusca("resultados", v)),
-    escolha("Posição", [["alto", "Mais para cima"], ["centro", "No meio"], ["baixo", "Mais para baixo"]], b.posicao, v => mudarBusca("posicao", v)),
+    escolha("Monitor", [["", "Onde está o mouse"], ...S.monitores.map((m, n) => [m.id, "Tela " + (n + 1)])], b.monitor, v => mudarBusca("monitor", v)),
+    faixa("Posição horizontal", b.pos_x, 0, 100, 1, v => mudarBusca("pos_x", v)),
+    faixa("Posição vertical", b.pos_y, 0, 100, 1, v => mudarBusca("pos_y", v)),
     marca("Mostrar ícones", b.icones, v => mudarBusca("icones", v)),
     campo("Texto de ajuda", dica),
     el("h3", {textContent: "Atalho"}),

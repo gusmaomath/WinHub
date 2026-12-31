@@ -183,7 +183,8 @@ def limpar_busca(b):
             "fonte": str(b.get("fonte") or "Segoe UI")[:120], "letra": int(_numero(b.get("letra"), 14, 32, p["letra"])),
             "largura": int(_numero(b.get("largura"), 420, 1100, p["largura"])),
             "resultados": int(_numero(b.get("resultados"), 3, 10, p["resultados"])),
-            "posicao": _escolha(b.get("posicao"), ("alto", "centro", "baixo")),
+            "monitor": str(b.get("monitor") or "")[:80], "pos_x": int(_numero(b.get("pos_x"), 0, 100, p["pos_x"])),
+            "pos_y": int(_numero(b.get("pos_y"), 0, 100, p["pos_y"])),
             "icones": bool(b.get("icones", True)), "dica": str(b.get("dica") or "")[:60]}
 
 class Api:
@@ -203,6 +204,7 @@ class Api:
         url = item["arquivo"] if animado else midia.publicar(item["id"], item["arquivo"]) if existe else ""
         return {"id": item["id"], "nome": item["nome"], "tipo": item["tipo"], "existe": existe, "url": url,
                 "incluido": item["id"].startswith("inc_"),
+                "grupo": self._cfg.dados["grupo_de"].get(item["id"], ""),
                 "ajustes": item["ajustes"], "camadas": [self._papel.elemento(e) for e in item["camadas"]]}
 
     def tema_janela(self):
@@ -223,7 +225,7 @@ class Api:
             except Exception as erro:
                 print(f"fontes: {erro}", flush=True)
                 self._fontes = ["Segoe UI", "Arial"]
-        return {"monitores": telas_windows, "telas": telas, 
+        return {"monitores": telas_windows, "telas": telas, "grupos": cfg["grupos"],
                 "biblioteca": [self._item(i) for i in cfg["biblioteca"] + [self._cfg.item(x["id"]) for x in config.INCLUIDOS]],
                 "busca": {**config.BUSCA, **cfg["busca"]}, "busca_estilos": config.ESTILOS_BUSCA, "mercado_opcoes": mercado.opcoes(),
                 "busca_url": f"{midia.BASE}/busca/lancador.html?previa=1",
@@ -312,6 +314,8 @@ class Api:
         if str(ident).startswith("inc_"):
             raise ValueError("os fundos que vêm com o programa não podem ser excluídos")
         biblioteca.excluir(self._cfg, str(ident))
+        self._cfg.dados["grupo_de"].pop(str(ident), None)
+        self._cfg.salvar()
         self._papel.aplicar()
         return self.estado()
 
@@ -353,11 +357,60 @@ class Api:
         item = self._cfg.item(ident)
         if not item:
             raise ValueError("item não encontrado")
-        copia = {**item, "id": config.novo_id(), "nome": item["nome"] + " (cópia)",
+        base = re.sub(r" \(cópia(?: \d+)?\)$", "", item["nome"])  # cópia de cópia não vira "(cópia) (cópia)"
+        usados = {i["nome"] for i in self._cfg.dados["biblioteca"]}
+        nome, n = base + " (cópia)", 1
+        while nome in usados:
+            n += 1
+            nome = f"{base} (cópia {n})"
+        copia = {**item, "id": config.novo_id(), "nome": nome,
                  "ajustes": copy.deepcopy(item["ajustes"]), "camadas": [dict(c) for c in item["camadas"]]}
         self._cfg.dados["biblioteca"].append(copia)
+        grupo = self._cfg.dados["grupo_de"].get(str(ident))
+        if grupo:
+            self._cfg.dados["grupo_de"][copia["id"]] = grupo
         self._cfg.salvar()
         return {"estado": self.estado(), "id": copia["id"]}
+
+    def renomear(self, ident, nome):
+        item = self._cfg.item(ident)
+        nome = str(nome).strip()[:80]
+        if not item or str(ident).startswith("inc_") or not nome:
+            raise ValueError("não dá para renomear este item")
+        item["nome"] = nome
+        self._cfg.salvar()
+        return self.estado()
+
+    # ---------- bibliotecas criadas pela pessoa ----------
+
+    def grupo_criar(self, nome):
+        nome, grupos = str(nome).strip()[:40], self._cfg.dados["grupos"]
+        if not nome or nome in grupos:
+            raise ValueError("escolha um nome que ainda não exista")
+        grupos.append(nome)
+        self._cfg.salvar()
+        return self.estado()
+
+    def grupo_mudar(self, nome, novo):
+        """Renomeia a biblioteca; sem nome novo, ela é desfeita e os itens continuam."""
+        nome, novo = str(nome), str(novo).strip()[:40]
+        dados = self._cfg.dados
+        if nome not in dados["grupos"] or (novo and novo != nome and novo in dados["grupos"]):
+            raise ValueError("escolha um nome que ainda não exista")
+        dados["grupos"] = [novo if g == nome else g for g in dados["grupos"] if novo or g != nome]
+        dados["grupo_de"] = {k: novo if g == nome else g for k, g in dados["grupo_de"].items() if novo or g != nome}
+        self._cfg.salvar()
+        return self.estado()
+
+    def item_grupo(self, ident, grupo):
+        if not self._cfg.item(ident) or (grupo and grupo not in self._cfg.dados["grupos"]):
+            raise ValueError("item não encontrado")
+        if grupo:
+            self._cfg.dados["grupo_de"][str(ident)] = str(grupo)
+        else:
+            self._cfg.dados["grupo_de"].pop(str(ident), None)
+        self._cfg.salvar()
+        return self.estado()
 
     # ---------- barra de tarefas, busca e fontes ----------
 

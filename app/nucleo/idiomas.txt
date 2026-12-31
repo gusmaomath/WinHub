@@ -563,3 +563,12 @@ Ponto de luz 7¦Light point 7¦Punto de luz 7
 Ponto de luz 8¦Light point 8¦Punto de luz 8
 Ajustar¦Adjust¦Ajustar
 Efeitos¦Effects¦Efectos
+Bibliotecas¦Libraries¦Bibliotecas
+Nova biblioteca¦New library¦Nueva biblioteca
+Renomear¦Rename¦Renombrar
+Desfazer biblioteca¦Remove library¦Deshacer biblioteca
+Nenhuma¦None¦Ninguna
+Para agrupar, crie uma biblioteca na lateral.¦To group, create a library in the sidebar.¦Para agrupar, crea una biblioteca en el lateral.
+Onde está o mouse¦Where the mouse is¦Donde está el ratón
+escolha um nome que ainda não exista¦pick a name that does not exist yet¦elige un nombre que aún no exista
+não dá para renomear este item¦this item cannot be renamed¦no se puede renombrar este elemento

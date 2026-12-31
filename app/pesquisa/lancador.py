@@ -18,19 +18,20 @@ from pesquisa import icones
 from nucleo import midia
 
 PAGINA = f"{midia.BASE}/busca/lancador.html"
-MARGEM = 24  # sobra em volta do painel: mostra a tela de trás e faz o canto arredondado
-
 _u = ctypes.WinDLL("user32")
 _u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
 _u.MonitorFromPoint.restype, _u.MonitorFromPoint.argtypes = w.HMONITOR, [w.POINT, w.DWORD]
 _u.SetForegroundWindow.argtypes = [w.HWND]
+_u.SetWindowRgn.argtypes = [w.HWND, ctypes.c_void_p, w.BOOL]
+_gdi = ctypes.WinDLL("gdi32")
+_gdi.CreateRoundRectRgn.argtypes, _gdi.CreateRoundRectRgn.restype = [ctypes.c_int] * 6, ctypes.c_void_p
 _shcore = ctypes.WinDLL("shcore")
 _dwm = ctypes.WinDLL("dwmapi")
 _dwm.DwmSetWindowAttribute.argtypes = [w.HWND, w.DWORD, ctypes.c_void_p, w.DWORD]
 
 
 def altura_para(estilo):
-    return MARGEM * 2 + 72 + estilo["resultados"] * 48 + 14
+    return 72 + estilo["resultados"] * 48 + 14
 _shcore.GetDpiForMonitor.argtypes = [w.HMONITOR, ctypes.c_int, ctypes.POINTER(w.UINT), ctypes.POINTER(w.UINT)]
 
 
@@ -119,9 +120,9 @@ class Lancador:
         self.hwnd = self.janela.native.Handle.ToInt64()
         ex = desktop.u.GetWindowLongPtrW(self.hwnd, -20)
         desktop.u.SetWindowLongPtrW(self.hwnd, -20, (ex & ~0x00040000) | 0x00000080)  # fora da barra de tarefas
-        sem_canto = ctypes.c_int(1)  # quem arredonda é a página
+        sem_canto = ctypes.c_int(1)  # o recorte dos cantos é o nosso, com o raio escolhido
         _dwm.DwmSetWindowAttribute(self.hwnd, 33, ctypes.byref(sem_canto), 4)
-        sem_borda = w.DWORD(0xFFFFFFFE)  # o Windows 11 contornaria a janela inteira, margem incluída
+        sem_borda = w.DWORD(0xFFFFFFFE)  # o Windows 11 desenharia um contorno próprio
         _dwm.DwmSetWindowAttribute(self.hwnd, 34, ctypes.byref(sem_borda), 4)
         self._na_janela(self._ligar_perda_de_foco)
         self.busca.atualizar()
@@ -174,28 +175,35 @@ class Lancador:
 
     def mostrar(self):
         self.anterior = desktop.u.GetForegroundWindow()
+        estilo = self.estilo()
         ponto = w.POINT()
-        _u.GetCursorPos(ctypes.byref(ponto))
+        escolhido = next((m for m in desktop.monitores() if m["id"] == estilo["monitor"]), None)
+        if escolhido:  # um monitor fixo; desligado ou não escolhido, vale onde está o mouse
+            ponto = w.POINT(escolhido["x"] + escolhido["largura"] // 2, escolhido["y"] + escolhido["altura"] // 2)
+        else:
+            _u.GetCursorPos(ctypes.byref(ponto))
         monitor = _u.MonitorFromPoint(ponto, 2)
         dpi, outro = w.UINT(96), w.UINT()
         _shcore.GetDpiForMonitor(monitor, 0, ctypes.byref(dpi), ctypes.byref(outro))
         area = desktop._info(monitor).trabalho
-        estilo = self.estilo()
-        largura = min(round((estilo["largura"] + MARGEM * 2) * dpi.value / 96), area.right - area.left)
+        largura = min(round(estilo["largura"] * dpi.value / 96), area.right - area.left)
         altura = min(round(altura_para(estilo) * dpi.value / 96), area.bottom - area.top)
-        x = (area.left + area.right - largura) // 2
-        parte = {"alto": 0.25, "centro": 0.5, "baixo": 0.8}[estilo["posicao"]]
-        y = area.top + round((area.bottom - area.top - altura) * parte)
+        x = area.left + round((area.right - area.left - largura) * estilo["pos_x"] / 100)
+        y = area.top + round((area.bottom - area.top - altura) * estilo["pos_y"] / 100)
         self.busca.atualizar()
         if self.visivel():  # reabrir não pode fotografar a própria janela
             self._na_janela(self.janela.native.Hide)
         fundo = self._fundo(x, y, largura, altura)
         self.janela.evaluate_js(f"preparar({json.dumps(estilo)}, {json.dumps(fundo)}, {json.dumps(midia.BASE)})")
 
+        raio = 0 if estilo["tema"] == "linha" else round(estilo["raio"] * dpi.value / 96)
+
         def abrir():
             desktop.u.SetWindowPos(self.hwnd, w.HWND(-1), x, y, largura, altura, 0x0010)
             self.janela.native.Show()
             desktop.u.SetWindowPos(self.hwnd, w.HWND(-1), x, y, largura, altura, 0x0010)
+            # a janela passa a ter a forma do painel: sem sobra em volta (o Windows fica dono da região)
+            _u.SetWindowRgn(self.hwnd, _gdi.CreateRoundRectRgn(0, 0, largura + 1, altura + 1, raio * 2, raio * 2) if raio else None, True)
             _u.SetForegroundWindow(self.hwnd)
             self.janela.native.Activate()
             self.janela.native.browser.webview.Focus()
